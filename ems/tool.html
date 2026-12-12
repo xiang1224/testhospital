@@ -1,0 +1,1547 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>INIZIO 醫護局</title>
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet">
+    <style>
+:root{--t-bg:#f2f2f1;--t-card:#fff;--t-soft:#f6f6f5;--t-soft2:#ecebe9;--t-line:#dcdcda;--t-line2:#c9c9c7;--t-tx:#232527;--t-mut:#6c7075;--t-pri:#4b5057;--t-pri2:#2f3338;--t-warn:#8a6a1c;--t-warnbg:rgba(138,106,28,.09);--c-anes:#6a5fb5;--c-pain:#3f78bf;--c-cardio:#c0415f;--c-fluid:#2f8f76;--c-other:#a77a12}
+@media (prefers-color-scheme:dark){:root{--t-bg:#151617;--t-card:#202224;--t-soft:#26282b;--t-soft2:#2e3033;--t-line:#3a3d41;--t-line2:#4a4e53;--t-tx:#ececeb;--t-mut:#9a9fa5;--t-pri:#6d737a;--t-pri2:#c7cbcf;--t-warn:#d9b45a;--t-warnbg:rgba(217,180,90,.1);--c-anes:#a99ee0;--c-pain:#6fa8e6;--c-cardio:#e5708f;--c-fluid:#5cbfa3;--c-other:#e8b84f}}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{display:block;padding:0;min-height:0;overflow:hidden;background:var(--t-bg);color:var(--t-tx);font:14px/1.5 'Segoe UI','Microsoft JhengHei',sans-serif}
+.app{height:100%;display:flex;flex-direction:column}
+.mut{color:var(--t-mut)}.sp{flex:1}
+/* Bootstrap 工具類別重新著色 */
+.text-white{color:var(--t-tx)!important}.text-white-50,.text-muted{color:var(--t-mut)!important}
+.text-success{color:var(--t-pri2)!important}.text-warning{color:var(--t-warn)!important}
+.bg-dark{background-color:var(--t-card)!important;color:var(--t-tx)!important}
+.border-secondary{border-color:var(--t-line2)!important}
+.btn-outline-info{color:var(--t-pri2);border-color:var(--t-line2)}.btn-outline-info:hover{background:var(--t-pri);border-color:var(--t-pri);color:#fff}
+/* 分頁列 */
+#mainTabs{flex:none;display:flex;gap:2px;padding:6px 10px 0;background:var(--t-card);border-bottom:1px solid var(--t-line);overflow-x:auto}
+#mainTabs .nav-link{border:0;background:none;color:var(--t-mut);font-weight:700;padding:9px 14px;border-bottom:3px solid transparent;border-radius:8px 8px 0 0;white-space:nowrap;cursor:pointer;transition:color .2s,background .2s}
+#mainTabs .nav-link:hover{color:var(--t-tx);background:var(--t-soft)}
+#mainTabs .nav-link.active{color:var(--t-pri2);border-bottom-color:var(--t-pri)}
+#mainTabsContent{flex:1;min-height:0}
+#mainTabsContent>.tab-pane{display:none;height:100%;padding:10px;gap:8px;overflow:hidden}
+#mainTabsContent>.tab-pane.active{display:flex;flex-direction:column;animation:in .25s both}
+@keyframes in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.pane-scroll{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:10px;padding-right:2px}
+/* 容器 */
+.split{flex:1;min-height:0;display:grid;grid-template-columns:250px 1fr;gap:10px}
+.box{background:var(--t-card);border:1px solid var(--t-line);border-radius:12px;min-height:0;display:flex;flex-direction:column;overflow:hidden}
+.box.pad{padding:12px;gap:10px;overflow:visible}
+.box-body{flex:1;min-height:0;overflow:auto;padding:8px}
+.search,.box>.search{margin:8px;width:calc(100% - 16px);padding:8px 12px;border:1px solid var(--t-line2);border-radius:8px;background:var(--t-soft);color:var(--t-tx);font:inherit}
+.search:focus{outline:0;border-color:var(--t-pri);box-shadow:0 0 0 3px rgba(127,127,127,.25)}
+.hintline{flex:none;font-size:12px;color:var(--t-mut);text-align:center}
+kbd{background:var(--t-soft2);border:1px solid var(--t-line2);color:var(--t-pri2);padding:0 5px;border-radius:4px;font-family:monospace;box-shadow:0 1px 0 var(--t-line2)}
+.btn-t{border:1px solid var(--t-line2);background:var(--t-card);color:var(--t-tx);border-radius:8px;padding:6px 12px;font-weight:600;cursor:pointer;transition:transform .15s,filter .15s,background .2s}
+.btn-t:hover{background:var(--t-soft2)}.btn-t:active{transform:scale(.95)}
+.btn-t.pri{background:var(--t-pri);border-color:var(--t-pri);color:#fff}.btn-t.pri:hover{filter:brightness(1.15);background:var(--t-pri)}
+/* 傷勢清單 */
+.injury-item{padding:9px 12px;border-radius:8px;cursor:pointer;font-weight:600;border-left:4px solid transparent;transition:background .15s,padding-left .15s}
+.injury-item:hover{background:var(--t-soft2);padding-left:16px}
+.injury-item.active{background:var(--t-soft2);color:var(--t-pri2);border-left-color:var(--t-pri)}
+/* 右側：步驟 */
+.rp-head{flex:none;padding:10px 12px 8px;border-bottom:1px solid var(--t-line);background:var(--t-soft)}
+.rp-line{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.rp-line b{font-size:15px}
+#step-bar{height:5px;border-radius:5px;background:var(--t-line);margin-top:8px;overflow:hidden}
+#step-bar i{display:block;height:100%;width:0;background:var(--t-pri);transition:width .3s}
+.step-item{padding:10px 12px;background:var(--t-soft);border:1px solid var(--t-line);border-radius:8px;cursor:pointer;transition:background .15s,transform .15s}
+.step-item:hover{background:var(--t-soft2);transform:translateX(2px)}
+.step-item.next-up{border-color:var(--t-pri);background:var(--t-soft2);box-shadow:0 0 0 2px rgba(127,127,127,.25)}
+.step-item.copied{opacity:.6;text-decoration:line-through;color:var(--t-mut)}
+.section-divider{padding:4px 10px;background:var(--t-soft2);color:var(--t-mut);font-weight:700;font-size:12px;text-align:center;letter-spacing:2px;border-radius:6px;border:1px solid var(--t-line)}
+.copy-badge{font-size:11px;padding:2px 7px;border-radius:5px;background:var(--t-line);color:var(--t-tx);flex:none}
+.step-item.next-up .copy-badge{background:var(--t-pri);color:#fff}
+.medical-note-box{background:var(--t-warnbg);border:1px dashed var(--t-warn);border-left:5px solid var(--t-warn);padding:10px 14px;border-radius:8px;color:var(--t-warn);line-height:1.6}
+.note-content{word-break:break-all}
+/* 藥物 */
+.drug-top{flex:none;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.drug-top .search{margin:0;width:auto;flex:1;min-width:170px}
+#drug-cats-container{display:flex;gap:6px;flex-wrap:wrap}
+.category-item{padding:6px 12px;border-radius:999px;border:1px solid var(--t-line2);background:var(--t-card);cursor:pointer;font-weight:600;font-size:13px;transition:background .15s,transform .15s}
+.category-item:hover{background:var(--t-soft2);transform:translateY(-1px)}
+.category-item.active{background:var(--t-soft2);border-width:2px}
+.category-item.active[data-cat=anes]{color:var(--c-anes);border-color:var(--c-anes)}.category-item.active[data-cat=pain]{color:var(--c-pain);border-color:var(--c-pain)}
+.category-item.active[data-cat=cardio]{color:var(--c-cardio);border-color:var(--c-cardio)}.category-item.active[data-cat=fluid]{color:var(--c-fluid);border-color:var(--c-fluid)}
+.category-item.active[data-cat=other]{color:var(--c-other);border-color:var(--c-other)}
+.drug-table{width:100%;border-collapse:separate;border-spacing:0}
+.drug-table th{position:sticky;top:0;z-index:2;background:var(--t-soft2);color:var(--t-mut);font-size:12px;padding:8px 12px;text-align:left;border-bottom:1px solid var(--t-line)}
+.drug-row{cursor:pointer;transition:background .15s}.drug-row:hover{background:var(--t-soft)}
+.drug-row td{padding:10px 12px;border-bottom:1px solid var(--t-line);vertical-align:top}
+.d-name{font-weight:700}.d-eff{font-size:12px;color:var(--t-mut)}
+.table-drug-me{font:12.5px/1.5 monospace;color:var(--t-pri2);background:var(--t-soft);padding:7px 10px;border-radius:6px;border:1px dashed var(--t-line2);word-break:break-all}
+.drug-row:hover .table-drug-me{border-color:var(--t-pri)}
+/* 表單 */
+.form-control,.form-select{background-color:var(--t-card);border:1px solid var(--t-line2);color:var(--t-tx);border-radius:8px}
+.form-control:focus,.form-select:focus{background-color:var(--t-card);color:var(--t-tx);border-color:var(--t-pri);box-shadow:0 0 0 3px rgba(127,127,127,.25)}
+.form-control::placeholder{color:var(--t-mut)!important}
+.form-check-input:checked{background-color:var(--t-pri);border-color:var(--t-pri)}
+.lab{font-size:12px;font-weight:700;color:var(--t-mut);margin-bottom:4px;display:block}
+.form-check-inline:has(.form-check-input:checked){background:var(--t-soft2)!important;border-color:var(--t-pri)!important}
+.form-check-inline{transition:background .15s,border-color .15s;user-select:none}
+.soap-grid,.fee-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#asstScrollArea{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.part-cell label{font-size:12px;color:var(--t-mut);font-weight:700;margin:0 0 2px;display:block}
+.actions{flex:none;display:flex;align-items:center;gap:8px;padding-top:2px}
+.status-msg{color:var(--t-pri2);font-weight:700;font-size:13px}
+#treatment-status,#drugs-status,#fee-status{display:none}
+#caseResultArea{background:var(--t-card);border:1px solid var(--t-line2);border-radius:12px;padding:12px}
+#case-copy-status{color:var(--t-pri2)}
+/* 醫藥費 */
+.fee-sec{font-size:13px;font-weight:800;color:var(--t-pri2);margin:2px 0 6px}
+.fee-opt{display:flex;justify-content:space-between;align-items:center;gap:8px;background:var(--t-soft);border:1px solid var(--t-line);border-radius:8px;padding:7px 10px;margin-bottom:5px;cursor:pointer;transition:background .15s,border-color .15s}
+.fee-opt:hover{background:var(--t-soft2);border-color:var(--t-pri)}
+.fee-opt .px{font:700 13px monospace;color:var(--t-pri2)}
+.fee-input-style{width:84px!important;height:26px!important;text-align:center;padding:0 5px!important;font-size:13px!important}
+.invoice{background:var(--t-soft);border:1.5px dashed var(--t-line2);border-radius:8px;padding:10px;font-family:monospace;font-size:13px;line-height:1.6;min-height:130px}
+.fee-total{flex:none;text-align:center;font-weight:800;font-size:16px;letter-spacing:1px;padding:12px;border-radius:12px;background:var(--t-pri);color:#fff;cursor:pointer;transition:transform .15s,filter .15s;user-select:none}
+.fee-total:hover{filter:brightness(1.15)}.fee-total:active{transform:scale(.98)}
+.foot{flex:none;text-align:center;font-size:11px;color:var(--t-mut);padding:5px 10px;border-top:1px solid var(--t-line);background:var(--t-card)}
+/* 提示訊息 */
+#toast{position:fixed;left:50%;bottom:44px;transform:translate(-50%,20px);background:var(--t-pri2);color:var(--t-bg);padding:9px 16px;border-radius:999px;font-weight:600;font-size:13px;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:50;max-width:90%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;box-shadow:0 8px 20px rgba(0,0,0,.3)}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+::-webkit-scrollbar{width:6px;height:6px}::-webkit-scrollbar-thumb{background:var(--t-line2);border-radius:10px}
+@media(max-width:720px){.split{grid-template-columns:1fr;grid-template-rows:170px 1fr}.soap-grid,.fee-grid{grid-template-columns:1fr}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+
+<body>
+<div class="app">
+  <div id="mainTabs" role="tablist">
+    <button class="nav-link active" id="tab-treatment-btn" type="button" role="tab" aria-controls="treatment-tab" aria-selected="true" onclick="switchMainTab('treatment-tab')">🩺 處置 /me</button>
+    <button class="nav-link" id="tab-soap-btn" type="button" role="tab" aria-controls="soap-tab" aria-selected="false" onclick="switchMainTab('soap-tab')">📝 SOAP 病例</button>
+    <button class="nav-link" id="tab-drugs-btn" type="button" role="tab" aria-controls="drugs-tab" aria-selected="false" onclick="switchMainTab('drugs-tab')">💊 藥物指南</button>
+    <button class="nav-link" id="tab-fee-btn" type="button" role="tab" aria-controls="fee-tab" aria-selected="false" onclick="switchMainTab('fee-tab')">💰 醫藥費</button>
+  </div>
+
+  <div id="mainTabsContent" class="tab-content">
+    <!-- 處置 -->
+    <div class="tab-pane active show" id="treatment-tab" role="tabpanel">
+      <div class="split">
+        <div class="box">
+          <input type="text" id="searchBar" class="search" placeholder="🔍 搜尋傷勢… (快捷鍵 F)" autocomplete="off">
+          <div class="injury-list box-body d-flex flex-column gap-1" id="injury-container"></div>
+        </div>
+        <div class="box">
+          <div class="rp-head">
+            <div class="rp-line">
+              <b id="cur-injury-name">—</b><span class="sp"></span><span id="step-progress" class="mut"></span>
+              <button class="btn-t" onclick="resetSteps()" title="重置進度">↺ 重置</button>
+              <button class="btn-t pri" id="btn-next" onclick="copyNextStep()">複製下一步 ⏎</button>
+            </div>
+            <div id="step-bar"><i></i></div>
+          </div>
+          <div id="step-container" class="box-body d-flex flex-column gap-2"></div>
+        </div>
+      </div>
+      <div id="treatment-status" class="status-msg"></div>
+      <div class="hintline"><kbd>F</kbd> 搜尋　<kbd>↑</kbd><kbd>↓</kbd> 切換傷勢　<kbd>Enter</kbd> 複製下一步　<kbd>Tab</kbd> 切換分頁</div>
+    </div>
+
+    <!-- SOAP -->
+    <div class="tab-pane" id="soap-tab" role="tabpanel">
+      <div class="pane-scroll">
+        <div class="soap-grid">
+          <div class="box pad">
+            <div><label class="lab"><i class="fas fa-comment-medical me-1"></i> S（傷患主訴）</label>
+              <input type="text" id="caseS" class="form-control" placeholder="例如：胸口中彈、意識不清"></div>
+            <div><label class="lab"><i class="fas fa-house-damage me-1"></i> 受傷原因／環境</label>
+              <select id="caseReason" class="form-select bg-dark text-white border-secondary">
+                                    <option value="">-- 請選擇受傷環境 --</option>
+                                    <optgroup label="槍傷與戰術鈍傷">
+                                        <option value="槍擊 (穿透性大出血)">槍擊 (穿透性大出血)</option>
+                                        <option value="槍擊 (流彈擦傷)">槍擊 (流彈擦傷)</option>
+                                        <option value="槍擊 (防彈衣擋下)">槍擊 (防彈衣擋下)</option>
+                                    </optgroup>
+                                    <optgroup label="外傷與冷兵器">
+                                        <option value="跌倒/擦撞">跌倒/擦撞</option>
+                                        <option value="高處墜落">高處墜落</option>
+                                        <option value="拳頭/鈍器毆打">拳頭/鈍器毆打</option>
+                                        <option value="刀械/銳器割傷">刀械/銳器割傷</option>
+                                        <option value="警方執法衝突">警方執法衝突</option>
+                                    </optgroup>
+                                    <optgroup label="理化與環境事故">
+                                        <option value="火災/高溫燙傷">火災/高溫燙傷</option>
+                                        <option value="車輛爆炸">車輛爆炸</option>
+                                        <option value="爆炸衝擊">爆炸衝擊</option>
+                                        <option value="車內碰撞">車內碰撞</option>
+                                        <option value="車禍">車禍</option>
+                                        <option value="輕微觸電">輕微觸電</option>
+                                        <option value="電擊槍 (Taser)">電擊槍 (Taser)</option>
+                                        <option value="化學品/催淚瓦斯">化學品/催淚瓦斯</option>
+                                        <option value="動物咬傷">動物咬傷</option>
+                                    </optgroup>
+                                    <optgroup label="內科 / 其他">
+                                        <option value="低血糖">低血糖</option>
+                                        <option value="扭傷">扭傷</option>
+                                        <option value="嗆水 (溺水)">嗆水 (溺水)</option>
+                                    </optgroup>
+                                </select></div>
+            <div><label class="lab"><i class="fas fa-notes-medical me-1"></i> 全身狀況（不分部位，可複選）</label>
+              <div id="systemicBox" class="d-flex gap-2 flex-wrap"></div></div>
+            <div><label class="lab"><i class="fas fa-syringe me-1"></i> 額外處置／疫苗</label>
+              <div class="d-flex gap-2">
+                <div class="form-check form-check-inline flex-grow-1 border border-secondary rounded p-2 text-center bg-dark m-0" style="cursor:pointer" onclick="document.getElementById('treat-tetanus').click(); event.stopPropagation();">
+                  <input class="form-check-input ms-0 me-2" type="checkbox" name="extraTreat" id="treat-tetanus" value="施打破傷風疫苗 (Tetanus)" onclick="event.stopPropagation();">
+                  <label class="form-check-label small" for="treat-tetanus" onclick="event.stopPropagation();"><i class="fas fa-shield-virus me-1"></i>破傷風</label></div>
+                <div class="form-check form-check-inline flex-grow-1 border border-secondary rounded p-2 text-center bg-dark m-0" style="cursor:pointer" onclick="document.getElementById('treat-rabies').click(); event.stopPropagation();">
+                  <input class="form-check-input ms-0 me-2" type="checkbox" name="extraTreat" id="treat-rabies" value="施打狂犬病疫苗 (Rabies)" onclick="event.stopPropagation();">
+                  <label class="form-check-label small" for="treat-rabies" onclick="event.stopPropagation();"><i class="fas fa-dog me-1"></i>狂犬病</label></div>
+              </div></div>
+          </div>
+          <div class="box pad">
+            <label class="lab"><i class="fas fa-child me-1"></i> A（傷勢細節：依部位選擇）</label>
+            <div id="asstScrollArea"></div>
+          </div>
+        </div>
+        <div id="caseResultArea" style="display:none;">
+          <div class="d-flex justify-content-between align-items-center mb-2 pb-2 border-bottom border-secondary gap-2">
+            <span class="fw-bold"><i class="fas fa-check-circle me-1"></i> 診斷完成</span>
+            <span id="case-copy-status" class="small flex-grow-1 text-center"></span>
+            <button class="btn-t pri" onclick="window.copyCaseText()"><i class="fas fa-copy me-1"></i> 複製整份報告</button>
+          </div>
+          <div id="caseSections"></div>
+          <div class="text-end mut mt-2" style="font-size:11px">* 超過字數上限的段落已自動拆成多則，可逐則複製貼上</div>
+        </div>
+      </div>
+      <div class="actions">
+        <button class="btn-t pri" onclick="window.generateCaseReport()"><i class="fas fa-magic me-1"></i> 生成醫療報告</button>
+        <button class="btn-t" onclick="window.resetCaseAssistant()"><i class="fas fa-undo me-1"></i> 重設</button>
+        <span id="case-status" class="status-msg"></span>
+      </div>
+    </div>
+
+    <!-- 藥物 -->
+    <div class="tab-pane" id="drugs-tab" role="tabpanel">
+      <div class="drug-top">
+        <div id="drug-cats-container">
+          <div class="category-item active" data-cat="anes" onclick="switchDrugCat('anes')">🧠 麻醉／鎮靜</div>
+          <div class="category-item" data-cat="pain" onclick="switchDrugCat('pain')">💧 強效止痛</div>
+          <div class="category-item" data-cat="cardio" onclick="switchDrugCat('cardio')">🫀 強心／升壓</div>
+          <div class="category-item" data-cat="fluid" onclick="switchDrugCat('fluid')">🧪 點滴／體液</div>
+          <div class="category-item" data-cat="other" onclick="switchDrugCat('other')">🩹 其他／解毒</div>
+        </div>
+        <input type="text" id="drugSearch" class="search" placeholder="🔍 搜尋全部藥物…" autocomplete="off">
+      </div>
+      <div class="box"><div class="box-body" style="padding:0">
+        <table class="drug-table"><thead><tr><th style="width:42%">藥物與適應症</th><th>點整列複製 /me 指令</th></tr></thead><tbody id="drug-table-body"></tbody></table>
+      </div></div>
+      <div id="drugs-status" class="status-msg"></div>
+    </div>
+
+    <!-- 醫藥費 -->
+    <div class="tab-pane" id="fee-tab" role="tabpanel">
+      <div class="pane-scroll">
+        <div class="fee-grid">
+          <div class="box pad">
+            <div>
+              <div class="fee-sec">🩺 1. 就醫與出車費用（必選）</div>
+              <label class="fee-opt"><span><input type="radio" name="fee_base_ride" value="1000" data-name="自行就醫" onchange="calculateTotalFee()" checked> 自行就醫 (/次)</span><span class="px">$1,000</span></label>
+              <label class="fee-opt"><span><input type="radio" name="fee_base_ride" value="1400" data-name="市區出車" onchange="calculateTotalFee()"> 市區出車 (/次)</span><span class="px">$1,400</span></label>
+              <label class="fee-opt"><span><input type="radio" name="fee_base_ride" value="1700" data-name="中部出車" onchange="calculateTotalFee()"> 中部出車 (/次)</span><span class="px">$1,700</span></label>
+              <label class="fee-opt"><span><input type="radio" name="fee_base_ride" value="1900" data-name="北部出車" onchange="calculateTotalFee()"> 北部出車 (/次)</span><span class="px">$1,900</span></label>
+            </div>
+            <div>
+              <div class="fee-sec">🛏️ 2. 住院費用（填寫天數）</div>
+              <div class="d-flex gap-2 align-items-center">
+                <select id="fee_stay_type" class="form-select form-select-sm" onchange="calculateTotalFee()">
+                  <option value="0" data-name="無住院">-- 無 --</option>
+                  <option value="1000" data-name="住院費用">住院費用 ($1,000/天)</option>
+                </select>
+                <div class="input-group input-group-sm" style="width:130px">
+                  <input type="number" id="fee_stay_input" value="0" min="0" class="form-control text-center" oninput="calculateTotalFee()">
+                  <span class="input-group-text">天</span>
+                </div>
+              </div>
+              <div class="text-end mt-1"><span class="text-success small fw-bold font-monospace" id="stay_nights_txt">未啟用住院</span></div>
+            </div>
+            <div>
+              <div class="fee-sec">⚔️ 3. 手術費用</div>
+              <label class="fee-opt"><span><input type="checkbox" id="fee_surgery_cb" data-name="基礎手術" onchange="calculateTotalFee()"> 手術費用 ($3,000 起／次)</span>
+                <span class="d-flex align-items-center gap-1"><span class="px">$</span><input type="number" id="fee_surgery_val" value="3000" min="3000" step="500" class="form-control fee-input-style" oninput="calculateTotalFee()"></span></label>
+            </div>
+          </div>
+          <div class="box pad">
+            <div>
+              <div class="fee-sec">🏷️ 4. 員工優惠（擇一）</div>
+              <label class="fee-opt"><span><input type="checkbox" id="fee_staff_cb" onchange="if(this.checked){document.getElementById('fee_mech_cb').checked=false;document.getElementById('fee_bar_cb').checked=false;}calculateTotalFee()"> 漢堡店員工就醫優惠</span><span class="px">總額 5 折</span></label>
+              <label class="fee-opt"><span><input type="checkbox" id="fee_mech_cb" onchange="if(this.checked){document.getElementById('fee_staff_cb').checked=false;document.getElementById('fee_bar_cb').checked=false;}calculateTotalFee()"> 修車廠員工就醫優惠</span><span class="px">總額 7 折</span></label>
+              <label class="fee-opt"><span><input type="checkbox" id="fee_bar_cb" onchange="if(this.checked){document.getElementById('fee_staff_cb').checked=false;document.getElementById('fee_mech_cb').checked=false;}calculateTotalFee()"> 餐酒館員工就醫優惠</span><span class="px">總額 8 折</span></label>
+            </div>
+            <div><div class="fee-sec">🧾 即時明細</div><div class="invoice"><div id="fee-invoice-items"></div></div></div>
+          </div>
+        </div>
+      </div>
+      <div id="feeTotalDisplay" class="fee-total" onclick="copyFeeResult()" title="點擊複製金額">總計醫藥費：$1,000</div>
+      <div id="fee-status" class="status-msg"></div>
+    </div>
+  </div>
+
+  <div class="foot">【免責聲明】本工具所載之醫學術語、處置與手術流程均為虛擬 RP 娛樂用途，不具備任何現實醫療指導價值。　© 2026 暈船仔丨小翔丨</div>
+</div>
+<div id="toast"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+        // ==========================================
+        // 資料庫中心
+        // ==========================================
+        const treatmentMessages = {
+            // ---------- 槍傷 ----------
+            "bullet_graze": {
+                name: "槍傷(子彈擦傷，僅表皮)",
+                steps: [
+                    "/me 使用生理食鹽水沖洗子彈擦過之傷口",
+                    "/me 使用優碘消毒受傷部位",
+                    "/me 塗抹抗生素消炎軟膏",
+                    "/me 覆蓋無菌紗布並使用繃帶包紮"
+                ],
+                note: "子彈只有擦過表皮，沒有留在體內，不用太擔心。傷口這幾天要保持乾燥，每天換藥，如果出現紅腫、發熱或滲出黃色分泌物，要馬上回診。"
+            },
+            "bullet": {
+                name: "槍傷(淺層子彈殘留)",
+                steps: [
+                    "/me 使用生理食鹽水灌洗槍傷彈孔",
+                    "/me 進行術區消毒並鋪設無菌洞巾",
+                    "/me 於患部周圍施打局部麻醉",
+                    "/me 使用手術刀擴大傷口並用血管鉗夾出子彈彈片",
+                    "/me 使用外科剪刀剪除彈道周圍壞死組織",
+                    "/me 使用帶針縫線間斷縫合深層組織與皮膚",
+                    "/me 塗抹抗生素藥膏並覆蓋紗布加壓貼牢"
+                ],
+                note: "傷口已經縫合了，這陣子不要做劇烈運動，否則縫線會裂開，如果發現傷口有紅腫、發熱或異常分泌物，一定要立刻回診。"
+            },
+            "bullet_embedded": {
+                name: "槍傷(子彈嵌入)",
+                steps: [
+                    "---- 院外應急處置 ----",
+                    "/me 使用無菌敷料進行加壓止血",
+                    "---- 院內手術程序 ----",
+                    "/me On IC，並輸注生理食鹽水",
+                    "/me On Monitor(監測心跳、血壓與血氧)",
+                    "/me 經由靜脈注射全身麻醉藥物",
+                    "/me 執行氣管內插管並連接呼吸器",
+                    "/me 使用優碘進行大範圍術區消毒並鋪單",
+                    "/me 使用手術刀沿彈孔向外延伸切開皮膚",
+                    "/me 使用撐開器顯露深部肌肉與彈道視野",
+                    "/me 使用吸引器清除彈道內積血與組織碎屑",
+                    "/me 利用移動式X光機(C-Arm)定位子彈深度",
+                    "/me 使用血管鉗順著彈道夾住子彈",
+                    "/me 小心取出子彈並放置於器械盤中",
+                    "/me 使用血管鉗夾閉深部活動性出血點",
+                    "/me 使用電燒儀進行深部組織燒灼止血",
+                    "/me 以大量生理食鹽水深度灌洗彈道傷口",
+                    "/me 置入橡皮引流條以利後續滲出液排出",
+                    "/me 使用可吸收縫線逐層縫合受損肌肉與筋膜",
+                    "/me 使用外科縫線關閉皮膚傷口",
+                    "/me 敷設無菌敷料並使用繃帶加壓包紮"
+                ],
+                note: "手術很成功，深層子彈已經取出了。目前傷口有留置引流條，我們會密切觀察引流液。請躺好靜養，千萬不要拉扯到管路。有任何劇烈疼痛或呼吸不適馬上叫醫護人員。"
+            },
+
+            // ---------- 一般外傷 / 傷口處理 ----------
+            "abrasion": {
+                name: "大面積擦挫傷處置",
+                steps: [
+                    "/me 使用生理食鹽水沖洗傷口泥沙與雜質",
+                    "/me 使用優碘消毒受傷部位",
+                    "/me 塗抹抗生素消炎軟膏",
+                    "/me 覆蓋無菌紗布並使用網狀繃帶包紮"
+                ],
+                note: "這幾天傷口千萬不能碰水，洗澡時可以用防水敷料保護。每天要定時更換紗布並塗抹消炎藥膏，如果發現傷口有紅腫、發熱或異常分泌物，一定要立刻回診。"
+            },
+            "laceration": {
+                name: "嚴重撕裂傷處置與縫合術",
+                steps: [
+                    "---- 院外應急處置 ----",
+                    "/me 使用無菌無紡布加壓傷口止血",
+                    "---- 院內縫合程序 ----",
+                    "/me 使用大量生理食鹽水加壓沖洗撕裂傷口",
+                    "/me 使用優碘進行患部周圍大範圍消毒並鋪單",
+                    "/me 於撕裂傷組織邊緣分點注射 Lidocaine 局部麻醉",
+                    "/me 使用無菌鑷子探查傷口深處是否殘留異物",
+                    "/me 使用組織剪修剪邊緣不規則的失活組織",
+                    "/me 使用持針器夾持帶針縫線進行深層肌肉筋膜縫合",
+                    "/me 使用帶針尼龍線進行皮膚層對位間斷縫合",
+                    "/me 使用生理食鹽水拭淨周圍血跡並再次點塗優碘",
+                    "/me 覆蓋無菌敷料並妥善黏貼固定"
+                ],
+                note: "傷口已經幫你縫合好了。這幾天傷口『絕對不能碰水』，洗澡時可以用防水貼布保護。如果發現傷口周圍異常紅腫、發熱、甚至滲出黃色濃汁，或者發燒，一定要立刻回醫院拆線重新清創。"
+            },
+            "foreign": {
+                name: "深部異物/玻璃碎片取出術",
+                steps: [
+                    "/me 使用生理食鹽水沖洗周圍血跡",
+                    "/me 使用優碘從傷口邊緣向外進行消毒",
+                    "/me 使用精密醫療鑷子深入傷口夾除異物碎片",
+                    "/me 使用生理食鹽水深入傷口內部進行壓力灌洗",
+                    "/me 施打破傷風疫苗",
+                    "/me 塗抹抗生素軟膏",
+                    "/me 覆蓋無菌敷料膠帶固定"
+                ],
+                note: "深層的異物和玻璃碎片都幫你清理乾淨了。因為這種傷口比較深，是破傷風的高風險群，我待會幫你補打一針破傷風疫苗。回家後傷口要保持乾燥，按時吃完消炎藥。"
+            },
+            "stab_wound": {
+                name: "刀傷 / 穿刺傷（深部）處置",
+                steps: [
+                    "---- 院外應急處置 ----",
+                    "/me 使用無菌敷料環繞固定並加壓止血",
+                    "---- 院內處置 ----",
+                    "/me 建立靜脈通道並裝上生命徵象監測儀",
+                    "/me 使用超音波 (FAST) 與 X-Ray 評估是否傷及胸腔或腹腔臟器",
+                    "/me 使用優碘大範圍消毒並鋪設無菌洞巾",
+                    "/me 於傷口周圍注射 Lidocaine 進行局部浸潤麻醉",
+                    "/me 小心取出刺入之利器並使用血管鉗夾閉出血點",
+                    "/me 使用大量生理食鹽水加壓灌洗並探查傷口深度",
+                    "/me 修剪失活組織後逐層縫合肌肉筋膜與皮膚",
+                    "/me 覆蓋無菌敷料並使用繃帶加壓包紮"
+                ],
+                note: "傷口已經處理並縫合了。刀傷有時候內臟的傷要過一陣子才會有症狀，如果出現腹痛加劇、發燒、呼吸困難或傷口滲出膿液，要立刻回醫院。這幾天傷口不能碰水。"
+            },
+            "animal_bite": {
+                name: "動物咬傷（含狂犬病疫苗）",
+                steps: [
+                    "/me 使用大量肥皂水與生理食鹽水沖洗咬傷傷口",
+                    "/me 使用優碘消毒傷口周圍",
+                    "/me 於傷口周圍注射 Lidocaine 進行局部麻醉",
+                    "/me 探查傷口深度並清除失活組織與異物",
+                    "/me 咬傷傷口予以開放引流，不進行緊密縫合",
+                    "/me 施打破傷風疫苗",
+                    "/me 施打狂犬病疫苗與免疫球蛋白",
+                    "/me 塗抹抗生素軟膏並覆蓋無菌敷料"
+                ],
+                note: "動物咬傷很容易感染，所以傷口我們沒有縫太緊，要按時換藥。狂犬病疫苗需要分次施打，請務必按時回診。如果出現發燒、傷口紅腫流膿，要馬上回醫院。"
+            },
+
+            // ---------- 骨骼 / 關節 ----------
+            "sprain": {
+                name: "扭傷",
+                steps: [
+                    "/me 觸診並檢查關節活動度，確認韌帶受損情形",
+                    "/me 拍攝 X-Ray 排除骨折",
+                    "/me 於患部冰敷",
+                    "/me 使用彈性繃帶加壓包紮固定關節"
+                ],
+                note: "你的韌帶有拉傷，記得 RICE 原則：休息、冰敷、壓迫、抬高。這一週內患側盡量不要負重或跑跳，腫脹或疼痛沒有改善的話要回來複診。"
+            },
+            "dislocation": {
+                name: "關節脫臼復位",
+                steps: [
+                    "/me 檢查脫臼關節外觀畸形、末梢血液循環與感覺",
+                    "/me 拍攝 X-Ray 確認脫臼方向並排除合併骨折",
+                    "/me 經靜脈注射 Midazolam 進行鎮靜並給予止痛藥物",
+                    "/me 固定近端肢體並沿肢體軸線施以持續牽引",
+                    "/me 順著解剖方向以手法將關節復位，確認聽到復位聲",
+                    "/me 再次檢查末梢血液循環、感覺與關節活動度",
+                    "/me 再次拍攝 X-Ray 確認復位成功",
+                    "/me 使用三角巾或副木固定患肢"
+                ],
+                note: "關節已經幫你推回原位了，接下來要固定一段時間，千萬不要自己亂轉或亂動，否則很容易再次脫臼。如果手指或腳趾發紫、發冷或麻木，要馬上回診。"
+            },
+            "fracture_simple": {
+                name: "骨裂 / 閉鎖性骨折（石膏固定）",
+                steps: [
+                    "---- 院外應急處置 ----",
+                    "/me 使用夾板固定患肢並進行冰敷",
+                    "---- 院內處置 ----",
+                    "/me 拍攝 X-Ray 評估骨折位置與移位程度",
+                    "/me 給予止痛藥物緩解疼痛",
+                    "/me 以手法復位骨折處並確認對位",
+                    "/me 使用棉墊包覆患肢後以石膏固定",
+                    "/me 再次拍攝 X-Ray 確認對位良好"
+                ],
+                note: "骨頭沒有穿出皮膚，用石膏固定就可以癒合。石膏千萬不能弄濕，躺著時要把患肢墊高。如果石膏裡的手指或腳趾變紫、冰冷或麻木，代表壓迫到血管，要馬上回急診。"
+            },
+            "fracture_surgery": {
+                name: "骨折固定與復位手術",
+                steps: [
+                    "---- 院外應急處置 ----",
+                    "/me 使用夾板固定患肢",
+                    "---- 院內手術程序 ----",
+                    "/me On IC，並輸注生理食鹽水",
+                    "/me On Monitor(監測心跳、血壓與血氧)",
+                    "/me 經由靜脈注射全身麻醉藥物",
+                    "/me 執行氣管內插管並連接呼吸器",
+                    "/me 使用手術刀切開骨折患部皮膚與皮下組織",
+                    "/me 使用撐開器顯露骨折斷端",
+                    "/me 以生理食鹽水沖洗並移除碎骨與異物",
+                    "/me 使用骨復位鉗將骨折復位並安置鎖定鋼板",
+                    "/me 鑽孔並鎖入螺釘固定鋼板與骨骼",
+                    "/me 利用移動式X光機(C-Arm)確認對位",
+                    "/me 縫合受損血管與神經",
+                    "/me 依解剖層次逐層縫合筋膜與肌肉組織",
+                    "/me 縫合皮膚表面",
+                    "/me 傷口覆蓋無菌敷料並使用繃帶固定",
+                    "/me 石膏固定患肢"
+                ],
+                note: "鋼板固定手術很順利，外層也上石膏了。躺床時要把患肢墊高，促進血液回流消腫。如果發現石膏裡面的手指或腳趾變紫、變冰冷或麻木沒知覺，這代表壓迫到血管，必須立刻回急診！"
+            },
+
+            // ---------- 燒燙傷 / 理化傷害 ----------
+            "mild_burn": {
+                name: "燒燙傷（一度至淺二度）處置",
+                steps: [
+                    "---- 院外應急處置 ----",
+                    "/me 使用低溫生理食鹽水持續沖洗",
+                    "---- 院內常規處置 ----",
+                    "/me 使用無菌生理食鹽水溫和清潔燙傷區域",
+                    "/me 對完整未破裂的水泡進行消毒並保留表皮",
+                    "/me 使用無菌針頭對過大水泡進行低位引流排空組織液",
+                    "/me 於患部均勻塗抹一層石蠟燙傷膏",
+                    "/me 使用無菌疏鬆紗布覆蓋並以網狀繃帶輕柔固定"
+                ],
+                note: "水泡的表皮是天然的保護層，絕對不能自己把它抓破或撕掉。回去後多補充水分和蛋白質。敷料如果滲濕了要換藥，千萬別塗抹未經證實的偏方或牙膏，否則一定會嚴重感染。"
+            },
+            "burn": {
+                name: "燒燙傷（深二度）清創處置",
+                steps: [
+                    "---- 院外應急處置 ----",
+                    "/me 使用低溫生理食鹽水持續沖洗",
+                    "---- 院內清創程序 ----",
+                    "/me 建立靜脈通道並注射止痛藥物",
+                    "/me 使用無菌鑷子與外科剪刀清除壞死表皮組織",
+                    "/me 以抗菌溶液與生理食鹽水交替沖洗傷口",
+                    "/me 均勻塗抹磺胺銀燒燙傷專用藥膏",
+                    "/me 覆蓋無菌疏鬆紗布並以彈性繃帶纏繞固定"
+                ],
+                note: "深二度燙傷很容易留下疤痕，這幾天是關鍵期。清創後的傷口必須保持絕對無菌，紗布絕對不能碰水。這款磺胺銀藥膏能有效抑菌，請記得換藥。"
+            },
+            "chemical_exposure": {
+                name: "化學品 / 催淚瓦斯洗消",
+                steps: [
+                    "/me 協助患者脫除受污染衣物與飾品並移至通風處",
+                    "/me 使用大量 Sterile Water 無菌水持續沖洗患者受污染的皮膚與眼部",
+                    "/me 翻開眼瞼確認眼內無殘留化學物質",
+                    "/me 聽診雙側呼吸音並給予氧氣面罩緩解呼吸道刺激",
+                    "/me 若有灼傷區域，塗抹燒燙傷藥膏並以無菌紗布覆蓋"
+                ],
+                note: "污染物已經沖洗乾淨了，眼睛和皮膚這幾小時還是會有刺痛感，不要用手去揉眼睛。換下來的衣服要另外處理，不要再穿。如果視力模糊、呼吸困難或皮膚持續灼痛，要馬上回診。"
+            },
+            "electric_shock": {
+                name: "觸電處置",
+                steps: [
+                    "/me 檢查意識、呼吸與頸動脈脈搏",
+                    "/me 裝上心電圖監測儀觀察有無心律不整",
+                    "/me 檢查全身入電口與出電口，並以生理食鹽水沖洗灼傷處",
+                    "/me 塗抹燒燙傷藥膏並覆蓋無菌敷料",
+                    "/me 靜脈掛載乳酸林格氏液點滴，維持患者體液與電解質平衡"
+                ],
+                note: "觸電後即使覺得沒事，心律不整也可能延遲出現，所以需要觀察一段時間。灼傷的地方要保持乾淨，如果出現心悸、胸悶、肌肉痠痛或尿液變成深褐色，要馬上回診。"
+            },
+
+            // ---------- 重大創傷手術 ----------
+            "thoracic_rupture": {
+                name: "胸腔破裂與開放性氣胸手術",
+                steps: [
+                    "---- 院外應急處置 ----",
+                    "/me 使用無菌加壓敷料覆蓋胸壁開放性傷口",
+                    "/me 執行胸腔針刺減壓術以釋放張力性氣胸壓力",
+                    "---- 院內手術程序 ----",
+                    "/me 建立雙路大口徑靜脈留置針並快速輸血",
+                    "/me 經由靜脈注射全身麻醉與肌肉鬆弛劑",
+                    "/me 執行氣管內插管並連接呼吸器正壓給氧",
+                    "/me 使用手術刀進行開胸手術切開胸壁",
+                    "/me 置入胸腔撐開器撐開肋骨顯露胸腔",
+                    "/me 使用強力吸引器清除胸腔內大量積血",
+                    "/me 使用血管鉗快速夾閉活動性噴血血管",
+                    "/me 探查肺臟裂傷並使用組織縫合器進行修補",
+                    "/me 檢查心臟及大血管壁並進行細緻縫合",
+                    "/me 使用大量溫生理食鹽水徹底沖洗胸腔",
+                    "/me 於患側置入胸腔引流管並連接水封瓶",
+                    "/me 使用不銹鋼鋼絲固定並縫合肋骨",
+                    "/me 依序逐層縫合胸壁肌肉、皮下組織與皮膚",
+                    "/me 覆蓋無菌敷料並加壓固定"
+                ],
+                note: "你剛經歷一場大手術。胸口現在插著引流管是用來排出胸腔內的血水和空氣，翻身或移動時千萬注意不要壓到或扯斷管子，水封瓶也絕對不能倒地。痛的話可以按術後自控止痛，一定要嘗試深呼吸才不會造成肺塌陷。"
+            },
+            "abdominal_rupture": {
+                name: "腹腔臟器破裂與大出血手術",
+                steps: [
+                    "---- 院外應急處置 ----",
+                    "/me 使用無菌濕敷料覆蓋保護脫出之腹腔臟器",
+                    "/me 建立靜脈通道並給予限額補液維持血壓",
+                    "---- 院內手術程序 ----",
+                    "/me 建立中心靜脈導管並啟動大量輸血協定",
+                    "/me 執行氣管內插管並引導全身麻醉狀態",
+                    "/me 使用手術刀沿腹正中線切開腹壁各層組織",
+                    "/me 使用腹腔撐開器顯露腹腔視野",
+                    "/me 使用吸引器迅速吸除腹腔內積血與胃腸內容物",
+                    "/me 使用大量手術紗布墊進行全腹腔壓迫止血",
+                    "/me 探查肝脾等實質臟器裂傷並使用止血鉗夾閉",
+                    "/me 執行肝臟精密縫合止血",
+                    "/me 探查胃腸道破裂處並使用腸吻合器進行修補",
+                    "/me 使用數千毫升溫生理食鹽水反覆灌洗腹腔",
+                    "/me 於腹腔低位安置兩支矽膠引流管",
+                    "/me 仔細清點手術紗布與器械數目無誤",
+                    "/me 使用高強度縫線逐層縫合腹膜、筋膜與肌肉",
+                    "/me 使用外科縫線關閉腹壁皮膚傷口",
+                    "/me 敷設無菌敷料並妥善黏貼固定"
+                ],
+                note: "你的腸胃道有進行修補，在還沒有排氣（放屁）之前，絕對、絕對不可以吃任何東西，連水都不能喝！否則縫線裂開會導致嚴重的腹膜炎，那就得重新開肚子手術了。"
+            },
+            "head_injury": {
+                name: "腦震盪 / 顱內出血",
+                steps: [
+                    "---- 院外應急處置 ----",
+                    "/me 使用頸圈固定頸椎並保持頭部中立位",
+                    "/me 評估 GCS 昏迷指數與瞳孔對光反應",
+                    "---- 院內處置 ----",
+                    "/me 建立靜脈通道並裝上生命徵象監測儀",
+                    "/me 安排頭部電腦斷層 (CT) 檢查評估有無顱內出血",
+                    "/me 將床頭抬高 30 度並給予氧氣",
+                    "/me 若顱內壓升高，快速靜脈滴注 20% Mannitol 高滲透壓溶液以降低顱內壓",
+                    "/me 每 15 分鐘持續追蹤 GCS 與瞳孔變化"
+                ],
+                note: "你的頭部受到撞擊，需要留院觀察 24 到 48 小時。這段期間如果出現劇烈頭痛、反覆嘔吐、意識越來越模糊、肢體無力或抽搐，要立刻叫醫護人員。出院後也要多休息，避免劇烈運動。"
+            },
+
+            // ---------- 急症 / 內科 ----------
+            "cardiac_arrest": {
+                name: "心跳停止（CPR / 電擊）",
+                steps: [
+                    "---- 院外應急處置 ----",
+                    "/me 確認患者無意識、無呼吸且頸動脈無脈搏",
+                    "/me 立即開始胸外按壓 CPR (30:2) 並使用甦醒球輔助通氣",
+                    "/me 貼上 AED 電擊貼片並分析心律",
+                    "/me 依 AED 指示進行電擊，電擊後立即恢復胸外按壓",
+                    "---- 院內高級心臟救命術 ----",
+                    "/me 建立靜脈通道並裝上心電圖監測儀",
+                    "/me 經靜脈快速推注 Epinephrine 1mg 並配合持續 CPR 心肺復甦",
+                    "/me 執行氣管內插管並連接呼吸器",
+                    "/me 若為 VF 或無脈性 VT，經靜脈注射 Amiodarone 300mg 並再次電擊",
+                    "/me 若 CPR 時間過長，經靜脈給予 Sodium Bicarbonate 以矯正體內重度酸中毒",
+                    "/me 確認自發性心跳恢復 (ROSC)，持續監測心跳、血壓與血氧"
+                ],
+                note: "你的心跳曾經停止，我們幫你做了 CPR 與電擊才把心跳救回來。接下來必須留院密切觀察。胸口被按壓過，肋骨痠痛或瘀青是正常的，但如果胸悶、呼吸困難或再度頭暈，要馬上叫醫護人員。"
+            },
+            "anaphylaxis": {
+                name: "過敏性休克",
+                steps: [
+                    "---- 院外應急處置 ----",
+                    "/me 協助患者平躺並抬高下肢，立即移除可疑過敏原",
+                    "/me 於大腿外側肌肉注射 Epinephrine 0.5mg",
+                    "/me 給予高濃度氧氣面罩",
+                    "---- 院內治療程序 ----",
+                    "/me 建立靜脈通道並快速輸注 Normal Saline 補充體液",
+                    "/me 肌肉注射 Diphenhydramine 針劑以迅速緩解過敏性免疫反應",
+                    "/me 經靜脈注射 Dexamethasone 以抑制全身性發炎反應",
+                    "/me 裝上生命徵象監測儀持續觀察血壓、血氧與呼吸"
+                ],
+                note: "你剛剛是非常嚴重的過敏反應，現在已經控制住了。但過敏有可能在幾個小時後再次發作，所以今晚要留院觀察。以後要避開過敏原，如果又出現喉嚨緊、喘不過氣或全身起疹，要馬上回來。"
+            },
+            "overdose": {
+                name: "藥物過量 / 毒品中毒",
+                steps: [
+                    "---- 院外應急處置 ----",
+                    "/me 將患者擺放為復甦姿勢並保持呼吸道通暢",
+                    "/me 給予高濃度氧氣面罩，必要時以甦醒球輔助呼吸",
+                    "---- 院內治療程序 ----",
+                    "/me 建立靜脈通道並裝上生命徵象監測儀",
+                    "/me 經靜脈注射 Naloxone 以逆轉藥物過量引起之呼吸抑制",
+                    "/me 若意識與呼吸道穩定，經由胃管向胃內灌注活性碳懸浮液以吸附殘留毒物",
+                    "/me 持續輸注 Normal Saline 並監測血氧與心跳"
+                ],
+                note: "你剛剛藥物過量，我們已經把藥效逆轉了。但這種解毒藥的作用時間比毒品短，藥效退了之後可能會再度昏迷，所以必須留院觀察。之後請不要再碰這類藥物。"
+            },
+            "hypoglycemia": {
+                name: "低血糖昏迷處置",
+                steps: [
+                    "---- 院外應急處置 ----",
+                    "/me 使用血糖機測量末梢血糖確認低血糖",
+                    "/me 建立靜脈通路，緩慢推注高濃度葡萄糖溶液（D50）",
+                    "---- 院內治療程序 ----",
+                    "/me 靜脈滴注維持性葡萄糖輸液（D10）",
+                    "/me 定時監測每 15 分鐘的末梢血糖變化"
+                ],
+                note: "血糖已經回升到安全範圍了，但你剛醒來體力還沒恢復，先躺著休息。以後出門包包裡一定要隨身攜帶糖果或方糖。只要一覺得頭暈、冒冷汗、手抖，就立刻吃糖，絕對不能餓過頭。"
+            },
+            "seizure": {
+                name: "癲癇發作",
+                steps: [
+                    "---- 院外應急處置 ----",
+                    "/me 移除患者周圍危險物品並協助側臥，保護頭部避免撞傷",
+                    "/me 記錄抽搐開始時間，不強行塞入任何物品於口中",
+                    "---- 院內處置 ----",
+                    "/me 建立靜脈通道並裝上生命徵象監測儀",
+                    "/me 使用血糖機測量末梢血糖，排除低血糖引起之抽搐",
+                    "/me 經靜脈緩慢注射 Diazepam 以抑制大腦異常放電並終止癲癇抽搐",
+                    "/me 給予氧氣面罩並持續監測血氧與意識狀態"
+                ],
+                note: "抽搐已經停止了，剛醒來會有點昏沉、頭痛或不記得剛剛發生什麼事，這都是正常的。接下來請多休息，這段時間不要開車或做危險的事。如果再次抽搐，要馬上叫醫護人員。"
+            },
+            "drowning": {
+                name: "溺水處置",
+                steps: [
+                    "---- 院外應急處置 ----",
+                    "/me 清除患者口鼻內泥沙與嘔吐物，保持呼吸道通暢",
+                    "/me 檢查呼吸與頸動脈脈搏，若無呼吸心跳則立即進行 CPR 並使用 AED",
+                    "/me 給予高濃度氧氣面罩",
+                    "---- 院內搶救程序 ----",
+                    "/me 建立靜脈通道並裝上生命徵象監測儀",
+                    "/me 使用溫毯與溫熱點滴進行中心主體復溫"
+                ],
+                note: "雖然你現在清醒了，水也吐出來了，但溺水後最怕引發『遲發性肺水腫』（俗稱乾溺）。如果出現咳嗽加劇、呼吸急促、胸痛或發燒，要馬上回醫院。"
+            }
+        };
+
+        const drugList = [
+            { name: "Propofol (異丙酚)", type: "anes", effect: "迅速誘導全身麻醉、維持昏迷狀態", me: "/me 經由靜脈留置針注射 Propofol 進行全身麻醉" },
+            { name: "Lidocaine (利多卡因)", type: "anes", effect: "局部切口、彈道或挫傷周圍阻斷止痛", me: "/me 於患部術區周圍皮下注射 Lidocaine 進行局部浸潤麻醉" },
+            { name: "Midazolam (咪達唑崙)", type: "anes", effect: "強力鎮靜、消除術前焦慮、抗驚厥", me: "/me 經靜脈注射 Midazolam 進行強效鎮靜處置" },
+            { name: "Morphine (嗎啡)", type: "pain", effect: "緩解骨折、嚴重創傷、大出血之劇烈疼痛", me: "/me 經由靜脈通路緩慢推注 Morphine 5mg 以緩解重度創傷痛楚" },
+            { name: "Fentanyl (芬太尼)", type: "pain", effect: "阿片類強效麻醉性止痛藥，作用極快", me: "/me 經由靜脈推注 Fentanyl 以進行術前重度止痛" },
+            { name: "Acetaminophen (普拿疼)", type: "pain", effect: "中輕度創傷止痛、發燒退燒常規處置", me: "/me 經靜脈滴注 Acetaminophen 點滴緩解患者中度疼痛" },
+            { name: "Epinephrine (腎上腺素)", type: "cardio", effect: "心跳驟停搶救、過敏性休克、極度低血壓", me: "/me 經靜脈快速推注 Epinephrine 1mg 並配合 CPR 心肺復甦" },
+            { name: "Norepinephrine (去甲腎上腺素)", type: "cardio", effect: "失血性休克、手術大出血維持核心收縮壓", me: "/me 建立靜脈幫浦持續輸注 Norepinephrine 以維持核心血壓" },
+            { name: "Amiodarone (胺碘酮)", type: "cardio", effect: "心室顫動 (VF) 或無脈性心室頻脈搶救", me: "/me 經靜脈注射 Amiodarone 300mg 嘗試矯正惡性心律不整" },
+            { name: "Atropine (阿托品)", type: "cardio", effect: "心跳過慢、副交感神經抑制、有機磷中毒解毒", me: "/me 靜脈注射 Atropine 1mg 以快速提升過緩的心跳速率" },
+            { name: "Normal Saline (生理食鹽水)", type: "fluid", effect: "常規靜脈補液、創口沖洗、稀釋藥物", me: "/me 建立靜脈通路並全速輸注 0.9% Normal Saline 補充基本體液" },
+            { name: "Whole Blood (全血)", type: "fluid", effect: "重大創傷失血休克、開胸開腹大量補血", me: "/me 啟動大量輸血協定，經由導管快速加壓輸注袋裝全血" },
+            { name: "Lactated Ringer's (乳酸林格氏液)", type: "fluid", effect: "電解質補充、嚴重燒燙傷失水、手術點滴", me: "/me 靜脈掛載乳酸林格氏液點滴，調節患者體內電解質平衡" },
+            { name: "D50 (高濃度葡萄糖)", type: "other", effect: "嚴重低血糖、血糖過低昏迷一線搶救", me: "/me 經靜脈通路緩慢推注高濃度葡萄糖溶液 D50 40ml 進行搶救" },
+            { name: "Tranexamic Acid (傳明酸)", type: "other", effect: "促進止血、減少內出血與術中滲血", me: "/me 經由靜脈滴注 Tranexamic Acid 1g 以抑制纖維蛋白溶解止血" },
+            { name: "Naloxone (納洛酮)", type: "other", effect: "鴉片類/毒品/嗎啡藥物過量中毒解毒", me: "/me 經靜脈注射 Naloxone 以逆轉藥物過量引起之呼吸抑制" },
+            { name: "Succinylcholine (司可林)", type: "anes", effect: "強力肌肉鬆弛劑、用於氣管插管前置作業", me: "/me 靜脈注射 Succinylcholine 誘導骨骼肌鬆弛以利氣管內插管" },
+            { name: "Ketamine (K他命/氯胺酮)", type: "anes", effect: "分離性麻醉、具備止痛效果、氣喘患者麻醉首選", me: "/me 經由靜脈緩慢推注 Ketamine 誘導分離性麻醉並維持呼吸道順暢" },
+            { name: "Diazepam (安定/地西泮)", type: "anes", effect: "控制癲癇重積狀態、緩解嚴重肌肉痙攣", me: "/me 經靜脈緩慢注射 Diazepam 以抑制大腦異常放電並終止癲癇抽搐" },
+            { name: "Ketorolac (克多炎)", type: "pain", effect: "非類固醇強力消炎止痛藥、非管制麻醉藥", me: "/me 肌肉注射 Ketorolac 30mg 以緩解中重度急性肌肉骨骼疼痛" },
+            { name: "Dopamine (多巴胺)", type: "cardio", effect: "提升心收縮力、治療心因性休克與低血壓", me: "/me 設定靜脈幫浦微量輸注 Dopamine 以增加心輸出量並穩定血壓" },
+            { name: "Adenosine (腺苷)", type: "cardio", effect: "陣發性上心室頻脈 (PSVT) 迅速降心速、重置心律", me: "/me 經由近心端靜脈彈丸式快速推注 Adenosine 6mg 並立即沖洗生理食鹽水" },
+            { name: "Nitroglycerin (硝酸甘油)", type: "cardio", effect: "擴張冠狀動脈、緩解急性心肌梗塞與心絞痛", me: "/me 給予患者舌下含服 Nitroglycerin (NTG) 一錠以擴張血管、減輕心臟負荷" },
+            { name: "Mannitol (甘露醇)", type: "fluid", effect: "高滲透壓利尿劑、降腦壓、搶救嚴重腦腫脹與顱內壓過高", me: "/me 快速靜脈滴注 20% Mannitol 高滲透壓溶液以降低顱內壓" },
+            { name: "Sodium Bicarbonate (碳酸氫鈉)", type: "fluid", effect: "矯正嚴重代謝性酸中毒、長時間壓車 or 長時間 CPR 後使用", me: "/me 經靜脈通路給予 Sodium Bicarbonate 以矯正體內重度酸中毒" },
+            { name: "Dexamethasone (地塞米松)", type: "other", effect: "強力類固醇、抗過敏、減輕腦水腫與嚴重氣喘發作", me: "/me 經靜脈注射高劑量 Dexamethasone 類固醇以抑制全身性發炎反應" },
+            { name: "Diphenhydramine (苯海拉明)", type: "other", effect: "抗組織胺、治療嚴重過敏反應與蕁麻疹", me: "/me 肌肉注射 Diphenhydramine 針劑以迅速緩解過敏性免疫反應" },
+            { name: "Activated Charcoal (活性碳)", type: "other", effect: "口服毒物、藥物過量之腸胃道吸附洗胃處置", me: "/me 經由胃管向胃內灌注活性碳懸浮液以吸附殘留毒物" },
+            { name: "Calcium Gluconate (葡萄糖酸鈣)", type: "other", effect: "解高血鉀毒性、保護心臟、解硫酸鎂中毒", me: "/me 經靜脈緩慢推注 Calcium Gluconate 以穩定心肌細胞膜電位" },
+            { name: "Sterile Water (無菌沖洗水)", type: "other", effect: "催淚瓦斯、化學品、強酸強鹼皮膚與眼部洗消", me: "/me 使用大量 Sterile Water 無菌水持續沖洗患者受污染的皮膚與眼部" },
+            { name: "Phentolamine (酚妥拉明)", type: "cardio", effect: "血管擴張劑、搶救高血壓危象、解救去甲腎上腺素外滲之組織壞死", me: "/me 經由靜脈緩慢注射 Phentolamine 以迅速擴張血管並調降危險高血壓" }
+        ];
+
+        let currentInjuryKey = 'fracture_surgery';
+        let currentStepIndex = 0;
+        let filteredKeys = Object.keys(treatmentMessages);
+        let currentDrugCat = 'anes';
+
+        // 延遲到 DOMContentLoaded 再獲取 DOM 節點
+        let searchBar, injuryContainer, stepContainer, treatmentStatus, drugTableBody, drugsStatus, feePanel, feeTotalDisplay, feeStatus;
+
+        // 基礎文字複製函數
+        function copyText(text, statusElement) {
+            navigator.clipboard.writeText(text).then(() => {
+                toast('✅ 已複製：' + text.substring(0, 24) + (text.length > 24 ? '…' : ''));
+                if (statusElement) {
+                    statusElement.innerText = `✅ 已成功複製：${text.substring(0, 15)}...`;
+                    setTimeout(() => statusElement.innerText = '', 2000);
+                }
+            }).catch(err => {
+                toast('❌ 複製失敗，請手動複製');
+                if (statusElement) statusElement.innerText = `❌ 複製失敗，請手動複製`;
+            });
+        }
+
+        // 初始化主控台
+        function initMedicalTab() {
+            // 在這裡確實獲取所有 DOM 元素
+            searchBar = document.getElementById('searchBar');
+            injuryContainer = document.getElementById('injury-container');
+            stepContainer = document.getElementById('step-container');
+            treatmentStatus = document.getElementById('treatment-status');
+            drugTableBody = document.getElementById('drug-table-body');
+            drugsStatus = document.getElementById('drugs-status');
+            feePanel = document.getElementById('feePanel');
+            feeTotalDisplay = document.getElementById('feeTotalDisplay');
+            feeStatus = document.getElementById('fee-status');
+
+            // 綁定搜尋輸入監聽
+            if (searchBar) {
+                searchBar.addEventListener('input', () => {
+                    const query = searchBar.value.toLowerCase().trim();
+                    filteredKeys = Object.keys(treatmentMessages).filter(key => treatmentMessages[key].name.toLowerCase().includes(query) || key.includes(query));
+                    renderInjuryList();
+                    if (filteredKeys.length > 0 && !filteredKeys.includes(currentInjuryKey)) selectInjury(filteredKeys[0]);
+                });
+            }
+
+            renderInjuryList();
+            checkAndSkipDivider();
+            renderSteps();
+            renderDrugTable();
+            calculateTotalFee(); // 初始化計價面板數據
+            if (typeof initDiagnosticHelper === 'function') initDiagnosticHelper();
+        }
+
+        function checkAndSkipDivider() {
+            const steps = treatmentMessages[currentInjuryKey]?.steps || [];
+            if (steps[currentStepIndex] && steps[currentStepIndex].startsWith('----')) currentStepIndex++;
+        }
+
+        function renderInjuryList() {
+            if (!injuryContainer) return;
+            injuryContainer.innerHTML = '';
+            filteredKeys.forEach(key => {
+                const div = document.createElement('div');
+                div.className = `injury-item ${key === currentInjuryKey ? 'active' : ''}`;
+                div.innerText = treatmentMessages[key].name;
+                div.onclick = () => selectInjury(key);
+                injuryContainer.appendChild(div);
+            });
+        }
+
+        function selectInjury(key) {
+            currentInjuryKey = key;
+            currentStepIndex = 0;
+            renderInjuryList();
+            checkAndSkipDivider();
+            renderSteps();
+        }
+
+        function _renderSteps() {
+            if (!stepContainer) return;
+            stepContainer.innerHTML = '';
+            const data = treatmentMessages[currentInjuryKey];
+            if (!data) return;
+
+            data.steps.forEach((text, index) => {
+                const div = document.createElement('div');
+                if (text.startsWith('----')) {
+                    div.className = 'section-divider';
+                    div.innerText = text.replace(/^-+\s*|\s*-+$/g, '');
+                    stepContainer.appendChild(div);
+                    return;
+                }
+                div.className = 'step-item';
+                if (index === currentStepIndex) div.classList.add('next-up');
+                if (index < currentStepIndex) div.classList.add('copied');
+                div.innerHTML = `<div class="d-flex justify-content-between align-items-center"><span>${text}</span><span class="copy-badge">${index === currentStepIndex ? 'ENTER 複製' : (index < currentStepIndex ? '已複製' : '點擊複製')}</span></div>`;
+                div.onclick = () => {
+                    copyText(text, treatmentStatus);
+                    currentStepIndex = index + 1;
+                    checkAndSkipDivider();
+                    renderSteps();
+                };
+                stepContainer.appendChild(div);
+            });
+
+            if (data.note) {
+                const divider = document.createElement('div');
+                divider.className = 'section-divider';
+                divider.style.color = 'var(--t-warn)';
+                divider.innerText = '醫囑與注意事項 (純口述內容)';
+                stepContainer.appendChild(divider);
+
+                const noteDiv = document.createElement('div');
+                noteDiv.className = 'medical-note-box';
+                noteDiv.innerHTML = `<div class="note-content">💡 ${data.note}</div>`;
+                stepContainer.appendChild(noteDiv);
+            }
+        }
+
+        function switchDrugCat(cat) {
+            currentDrugCat = cat;
+            const ds = document.getElementById('drugSearch'); if (ds) ds.value = '';
+            document.querySelectorAll('#drug-cats-container .category-item').forEach(item => item.classList.toggle('active', item.dataset.cat === cat));
+            renderDrugTable();
+        }
+
+        function renderDrugTable() {
+            if (!drugTableBody) return;
+            drugTableBody.innerHTML = '';
+            const q = (document.getElementById('drugSearch')?.value || '').toLowerCase().trim();
+            const list = q
+                ? drugList.filter(d => (d.name + d.effect + d.me).toLowerCase().includes(q))
+                : drugList.filter(d => d.type === currentDrugCat);
+            list.forEach(drug => {
+                const tr = document.createElement('tr');
+                tr.className = 'drug-row';
+                tr.innerHTML = `
+                <td><div class="d-name">${drug.name}</div><div class="d-eff">${drug.effect}</div></td>
+                <td><div class="table-drug-me" title="${drug.me}">${drug.me}</div></td>`;
+                tr.onclick = () => copyText(drug.me, drugsStatus);
+                drugTableBody.appendChild(tr);
+            });
+            if (!list.length) drugTableBody.innerHTML = '<tr><td colspan="2" class="mut" style="padding:20px;text-align:center">找不到符合的藥物</td></tr>';
+        }
+
+        function toggleFeePanel() {
+            if (!feePanel) return;
+            if (feePanel.style.display === 'none' || feePanel.style.display === '') {
+                feePanel.style.display = 'block';
+                calculateTotalFee();
+            } else {
+                feePanel.style.display = 'none';
+            }
+        }
+
+        let currentTotalFeeGlobal = 1000;
+
+        function calculateTotalFee() {
+            let total = 0;
+            let itemsHtml = "<div class='text-white border-bottom border-secondary pb-1 mb-1 fw-bold'>🧾 INIZIO 醫護局 費用清單</div>";
+
+            // 1. 掛號與基本車資
+            const activeRadio = document.querySelector('input[name="fee_base_ride"]:checked');
+            if (activeRadio) {
+                let basePrice = parseInt(activeRadio.value);
+                let baseName = activeRadio.getAttribute('data-name');
+                total += basePrice;
+                itemsHtml += `<div class='d-flex justify-content-between text-white-50'><span>• ${baseName}</span><span>$${basePrice.toLocaleString()}</span></div>`;
+            }
+
+            // 2. 住院服務
+            const staySelect = document.getElementById('fee_stay_type');
+            const stayInput = document.getElementById('fee_stay_input');
+            const stayTxt = document.getElementById('stay_nights_txt');
+
+            if (staySelect && stayInput) {
+                let stayPricePerDay = parseInt(staySelect.value) || 0;
+                let days = parseInt(stayInput.value) || 0;
+                let stayName = staySelect.options[staySelect.selectedIndex].getAttribute('data-name');
+
+                if (stayPricePerDay > 0 && days > 0) {
+                    let stayCost = stayPricePerDay * days;
+                    total += stayCost;
+                    if (stayTxt) {
+                        stayTxt.innerText = `${stayName} × ${days}天 (+$${stayCost.toLocaleString()})`;
+                        stayTxt.className = "text-warning small fw-bold font-monospace";
+                    }
+                    itemsHtml += `<div class='d-flex justify-content-between text-white-50'><span>• ${stayName} (${days}天)</span><span>$${stayCost.toLocaleString()}</span></div>`;
+                } else {
+                    if (stayTxt) {
+                        stayTxt.innerText = "未啟用住院";
+                        stayTxt.className = "text-success small fw-bold font-monospace";
+                    }
+                }
+            }
+
+            // 3. 手術費用（手動輸入，不可低於 3000）
+            const surgeryCb = document.getElementById('fee_surgery_cb');
+            const surgeryValInput = document.getElementById('fee_surgery_val');
+            if (surgeryCb && surgeryCb.checked) {
+                let val = parseInt(surgeryValInput.value) || 3000;
+
+                // 💡 核心改動：如果玩家手動輸入低於 3000，結算時強制拉回 3000
+                if (val < 3000) {
+                    val = 3000;
+                }
+
+                total += val;
+                itemsHtml += `<div class='d-flex justify-content-between text-white-50'><span>• 基礎手術處置</span><span>$${val.toLocaleString()}</span></div>`;
+            }
+
+            // 4. 漢堡店員工優惠：總金額 50%（與其他員工優惠擇一）
+            const staffCb = document.getElementById('fee_staff_cb');
+            if (staffCb && staffCb.checked && total > 0) {
+                const discount = Math.floor(total / 2);
+                itemsHtml += `<div class='d-flex justify-content-between text-warning'><span>• 漢堡店員工優惠 (5 折)</span><span>-$${discount.toLocaleString()}</span></div>`;
+                total -= discount;
+            }
+
+            // 餐酒館員工優惠：總金額 8 折（與其他員工優惠擇一）
+            const barCb = document.getElementById('fee_bar_cb');
+            if (barCb && barCb.checked && total > 0) {
+                const discount = Math.floor(total * 0.2);
+                itemsHtml += `<div class='d-flex justify-content-between text-warning'><span>• 餐酒館員工優惠 (8 折)</span><span>-$${discount.toLocaleString()}</span></div>`;
+                total -= discount;
+            }
+
+            // 修車廠員工優惠：總金額 7 折（與其他員工優惠擇一）
+            const mechCb = document.getElementById('fee_mech_cb');
+            if (mechCb && mechCb.checked && total > 0) {
+                const discount = Math.floor(total * 0.3);
+                itemsHtml += `<div class='d-flex justify-content-between text-warning'><span>• 修車廠員工優惠 (7 折)</span><span>-$${discount.toLocaleString()}</span></div>`;
+                total -= discount;
+            }
+
+            // 發票底部加總
+            itemsHtml += `<div class='border-top border-secondary mt-1 pt-1 text-end text-success fw-bold' style='font-size:1rem;'>應付總計：$${total.toLocaleString()}</div>`;
+
+            const invoiceContainer = document.getElementById('fee-invoice-items');
+            if (invoiceContainer) invoiceContainer.innerHTML = itemsHtml;
+
+            currentTotalFeeGlobal = total;
+            const feeTotalDisplay = document.getElementById('feeTotalDisplay');
+            if (feeTotalDisplay) feeTotalDisplay.innerText = `總計醫藥費：$${total.toLocaleString()} (點擊直接複製金額)`;
+        }
+
+        function copyFeeResult() {
+            let msg = `${currentTotalFeeGlobal}`;
+            const feeStatus = document.getElementById('fee-status');
+            navigator.clipboard.writeText(msg).then(() => {
+                toast('📋 已複製金額：$' + currentTotalFeeGlobal.toLocaleString());
+                if (feeStatus) {
+                    feeStatus.innerText = `📋 已成功複製金額：$${currentTotalFeeGlobal.toLocaleString()}！`;
+                    setTimeout(() => feeStatus.innerText = '', 2000);
+                }
+            });
+        }
+
+
+        // ---------- 新增：提示、進度、複製下一步、藥物搜尋 ----------
+        function toast(msg) {
+            const t = document.getElementById('toast');
+            if (!t) return;
+            t.textContent = msg;
+            t.classList.add('show');
+            clearTimeout(toast._t);
+            toast._t = setTimeout(() => t.classList.remove('show'), 1800);
+        }
+
+        function renderSteps() { _renderSteps(); updateStepHead(); }
+
+        function updateStepHead() {
+            const d = treatmentMessages[currentInjuryKey];
+            if (!d) return;
+            const real = d.steps.filter(s => !s.startsWith('----'));
+            const done = d.steps.slice(0, Math.min(currentStepIndex, d.steps.length)).filter(s => !s.startsWith('----')).length;
+            const set = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+            set('cur-injury-name', d.name);
+            set('step-progress', `${done} / ${real.length}`);
+            set('btn-next', done >= real.length ? '完成 ✓' : '複製下一步 ⏎');
+            const bar = document.querySelector('#step-bar i');
+            if (bar) bar.style.width = (real.length ? done / real.length * 100 : 0) + '%';
+        }
+
+        function copyNextStep() {
+            const data = treatmentMessages[currentInjuryKey];
+            if (!data) return;
+            if (currentStepIndex < data.steps.length) {
+                copyText(data.steps[currentStepIndex], treatmentStatus);
+                currentStepIndex++;
+                checkAndSkipDivider();
+                renderSteps();
+            } else if (currentStepIndex === data.steps.length && data.note) {
+                currentStepIndex++;
+                renderSteps();
+                toast('💡 醫囑為口述內容，不需複製');
+            } else {
+                toast('✨ 本輪處置已全部完成！可按「重置」或選下一個傷勢');
+            }
+        }
+
+        function resetSteps() {
+            currentStepIndex = 0;
+            checkAndSkipDivider();
+            renderSteps();
+            toast('↺ 已重置本傷勢進度');
+        }
+
+        document.addEventListener('DOMContentLoaded', function () {
+            const ds = document.getElementById('drugSearch');
+            if (ds) ds.addEventListener('input', renderDrugTable);
+        });
+
+        // 頁面加載初始化
+        document.addEventListener("DOMContentLoaded", function () {
+            calculateTotalFee();
+        });
+
+        // 🛠️ 純 JS 分頁切換器
+        function switchMainTab(targetTabId) {
+            document.querySelectorAll('.tab-content .tab-pane').forEach(pane => {
+                pane.classList.remove('show', 'active');
+            });
+            document.querySelectorAll('#mainTabs .nav-link').forEach(btn => {
+                btn.classList.remove('active');
+                btn.setAttribute('aria-selected', 'false');
+            });
+
+            const targetPane = document.getElementById(targetTabId);
+            if (targetPane) targetPane.classList.add('show', 'active');
+
+            const targetBtn = document.querySelector(`[aria-controls="${targetTabId}"]`);
+            if (targetBtn) {
+                targetBtn.classList.add('active');
+                targetBtn.setAttribute('aria-selected', 'true');
+            }
+
+            if (targetTabId === 'drugs-tab') renderDrugTable();
+            if (targetTabId === 'fee-tab') calculateTotalFee();
+        }
+
+        // ==========================================
+        // ⌨️ 鍵盤快捷鍵管理
+        // ==========================================
+        let isProcessingEnter = false;
+
+        document.addEventListener('keydown', (e) => {
+            const isTreatmentActive = document.getElementById('treatment-tab')?.classList.contains('active');
+            const isSoapActive = document.getElementById('soap-tab')?.classList.contains('active');
+            const isDrugsActive = document.getElementById('drugs-tab')?.classList.contains('active');
+
+            // Tab 只在「不在輸入欄位內」時用來切換分頁，避免擋住表單的正常 Tab 跳欄
+            const activeTag = document.activeElement?.tagName;
+            const inField = ['INPUT', 'SELECT', 'TEXTAREA'].includes(activeTag);
+            if (e.key === 'Tab' && !inField) {
+                e.preventDefault();
+                const order = ['treatment-tab', 'soap-tab', 'drugs-tab', 'fee-tab'];
+                const cur = order.findIndex(id => document.getElementById(id)?.classList.contains('active'));
+                switchMainTab(order[(cur + 1) % order.length]);
+                return;
+            }
+
+            if (isTreatmentActive) {
+                if (e.key.toLowerCase() === 'f' && document.activeElement !== searchBar) {
+                    e.preventDefault();
+                    searchBar.focus();
+                    searchBar.select();
+                    return;
+                }
+
+                if (document.activeElement === searchBar) {
+                    let currentIndex = filteredKeys.indexOf(currentInjuryKey);
+                    if (e.key === 'ArrowDown') {
+                        e.preventDefault();
+                        selectInjury(filteredKeys[(currentIndex + 1) % filteredKeys.length]);
+                    }
+                    if (e.key === 'ArrowUp') {
+                        e.preventDefault();
+                        selectInjury(filteredKeys[(currentIndex - 1 + filteredKeys.length) % filteredKeys.length]);
+                    }
+                    if (e.key === 'Enter') {
+                        e.preventDefault();
+                        searchBar.blur();
+                    }
+                    return;
+                }
+
+                if (e.key === 'Enter' && !e.shiftKey) {
+                    if (document.activeElement === searchBar) return;
+                    if (isProcessingEnter) {
+                        e.preventDefault();
+                        return;
+                    }
+
+                    const data = treatmentMessages[currentInjuryKey];
+                    if (!data) return;
+
+                    isProcessingEnter = true;
+
+                    if (currentStepIndex < data.steps.length) {
+                        e.preventDefault();
+                        copyText(data.steps[currentStepIndex], treatmentStatus);
+                        currentStepIndex++;
+                        checkAndSkipDivider();
+                        renderSteps();
+                    }
+                    else if (currentStepIndex === data.steps.length && data.note) {
+                        e.preventDefault();
+                        currentStepIndex++;
+                        renderSteps();
+                    }
+                    else {
+                        treatmentStatus.innerText = '✨ 本輪處置與醫囑已全部完成！按 F 搜尋下一單。';
+                        toast('✨ 本輪處置已全部完成！按 F 搜尋下一單');
+                    }
+
+                    setTimeout(() => {
+                        isProcessingEnter = false;
+                    }, 200);
+                }
+            }
+        });
+        // ==========================================
+        // 📝 SOAP 病例小助手：資料庫與邏輯
+        // ==========================================
+        const CHAT_LIMIT = 200; // 遊戲聊天框單則字數上限，請依伺服器實際限制調整
+
+        // 全身性狀況：不分部位，獨立勾選
+        const SYSTEMIC_TYPES = ["低血糖", "嗆水", "輕微觸電"];
+        // 選到這些傷勢時，自動勾選對應疫苗
+        const TETANUS_TYPES = ["撕裂傷", "穿透槍傷(無傷及骨頭)", "刀傷/穿刺傷(深部)", "動物咬傷", "異物殘留(玻璃/碎片)"];
+        const RABIES_TYPES = ["動物咬傷"];
+
+        // P 欄固定處置順序：評估 → 檢查 → 用藥 → 沖洗/消毒/麻醉 → 處置 → 縫合 → 藥膏 → 固定/包紮 → 冰敷
+        // 同一個動作在不同傷勢要用「完全相同的文字」，合併時才會自動去重。
+        const STEP_ORDER = [
+            "測量血糖值進行確認",
+            "移除患處飾品",
+            "脫除受污染衣物與飾品",
+            "協助患者採取側臥位",
+            "拍背協助排出水分",
+            "評估 GCS 昏迷指數與瞳孔反應",
+            "評估關節外觀畸形與末梢循環",
+            "觸診確認韌帶受損情形",
+            "建立靜脈通路",
+            "拍攝 X-Ray 評估",
+            "超音波(FAST)評估胸腹腔有無內出血",
+            "安排頭部電腦斷層(CT)檢查",
+            "給予止痛藥物",
+            "給予葡萄糖濃縮液(D50)",
+            "給予高濃度氧氣治療",
+            "持續監測血氧飽和度(SpO2)",
+            "觀察有無吸入性肺炎徵兆",
+            "抬高床頭 30 度並持續追蹤意識狀態",
+            "肥皂水與生理食鹽水沖洗傷口 15 分鐘",
+            "生理食鹽水沖洗傷口",
+            "生理食鹽水沖洗降溫",
+            "大量無菌水持續沖洗皮膚與眼部",
+            "翻開眼瞼確認無殘留化學物質",
+            "使用優碘消毒",
+            "局部麻醉",
+            "擴大傷口並清理彈道通道",
+            "探查傷口深度並清除失活組織",
+            "移除異物及殘留金屬碎片",
+            "清除壞死表皮組織",
+            "對過大水泡進行低位引流",
+            "以抗生素溶液深度灌洗傷口",
+            "進行骨折復位手術",
+            "手法復位關節並確認對位",
+            "進行傷口縫合術",
+            "傷口開放引流，不予緊密縫合",
+            "塗抹抗生素藥膏",
+            "塗抹燒燙傷藥膏",
+            "塗抹磺胺銀燒燙傷藥膏",
+            "保持散熱",
+            "施以石膏固定",
+            "施以副木固定",
+            "彈性繃帶加壓包紮",
+            "無菌敷料覆蓋",
+            "冰敷"
+        ];
+
+        const MEDICAL_DATA = {
+            pLibrary: {
+                "擦挫傷": ["生理食鹽水沖洗傷口", "使用優碘消毒", "塗抹抗生素藥膏", "無菌敷料覆蓋", "冰敷"],
+                "銳器劃傷": ["生理食鹽水沖洗傷口", "使用優碘消毒", "局部麻醉", "進行傷口縫合術", "無菌敷料覆蓋"],
+                "皮下瘀青": ["冰敷"],
+                "撕裂傷": ["生理食鹽水沖洗傷口", "使用優碘消毒", "局部麻醉", "進行傷口縫合術", "無菌敷料覆蓋"],
+                "扭傷": ["觸診確認韌帶受損情形", "彈性繃帶加壓包紮", "冰敷"],
+                "骨折": ["建立靜脈通路", "拍攝 X-Ray 評估", "進行骨折復位手術", "施以石膏固定"],
+                "骨裂": ["拍攝 X-Ray 評估", "給予止痛藥物", "施以副木固定"],
+                "脫臼": ["評估關節外觀畸形與末梢循環", "拍攝 X-Ray 評估", "給予止痛藥物", "手法復位關節並確認對位", "施以副木固定"],
+                "一度燒燙傷": ["生理食鹽水沖洗降溫", "塗抹燒燙傷藥膏", "保持散熱"],
+                "淺 II 度燒燙傷": ["生理食鹽水沖洗降溫", "對過大水泡進行低位引流", "塗抹燒燙傷藥膏", "無菌敷料覆蓋"],
+                "深 II 度燒燙傷": ["建立靜脈通路", "給予止痛藥物", "生理食鹽水沖洗降溫", "清除壞死表皮組織", "塗抹磺胺銀燒燙傷藥膏", "無菌敷料覆蓋"],
+                "化學品/催淚瓦斯灼傷": ["脫除受污染衣物與飾品", "大量無菌水持續沖洗皮膚與眼部", "翻開眼瞼確認無殘留化學物質", "塗抹燒燙傷藥膏", "無菌敷料覆蓋"],
+                "穿透槍傷(無傷及骨頭)": ["生理食鹽水沖洗傷口", "使用優碘消毒", "局部麻醉", "擴大傷口並清理彈道通道", "移除異物及殘留金屬碎片", "以抗生素溶液深度灌洗傷口", "進行傷口縫合術", "塗抹抗生素藥膏", "無菌敷料覆蓋"],
+                "輕度槍傷(僅擦傷表皮)": ["生理食鹽水沖洗傷口", "使用優碘消毒", "塗抹抗生素藥膏", "無菌敷料覆蓋", "冰敷"],
+                "刀傷/穿刺傷(深部)": ["建立靜脈通路", "超音波(FAST)評估胸腹腔有無內出血", "生理食鹽水沖洗傷口", "使用優碘消毒", "局部麻醉", "探查傷口深度並清除失活組織", "進行傷口縫合術", "無菌敷料覆蓋"],
+                "異物殘留(玻璃/碎片)": ["生理食鹽水沖洗傷口", "使用優碘消毒", "移除異物及殘留金屬碎片", "塗抹抗生素藥膏", "無菌敷料覆蓋"],
+                "動物咬傷": ["肥皂水與生理食鹽水沖洗傷口 15 分鐘", "使用優碘消毒", "局部麻醉", "探查傷口深度並清除失活組織", "傷口開放引流，不予緊密縫合", "塗抹抗生素藥膏", "無菌敷料覆蓋"],
+                "腦震盪": ["評估 GCS 昏迷指數與瞳孔反應", "建立靜脈通路", "安排頭部電腦斷層(CT)檢查", "給予高濃度氧氣治療", "抬高床頭 30 度並持續追蹤意識狀態"],
+                // ---- 全身性狀況 ----
+                "低血糖": ["測量血糖值進行確認", "給予葡萄糖濃縮液(D50)"],
+                "嗆水": ["協助患者採取側臥位", "拍背協助排出水分", "給予高濃度氧氣治療", "持續監測血氧飽和度(SpO2)", "觀察有無吸入性肺炎徵兆"],
+                "輕微觸電": ["移除患處飾品", "生理食鹽水沖洗降溫", "塗抹燒燙傷藥膏", "無菌敷料覆蓋"]
+            },
+            eLibrary: {
+                "擦挫傷": "傷口保持乾燥，每日更換敷料，觀察有無紅腫熱痛等感染徵兆。",
+                "銳器劃傷": "一週內避免傷口碰水，按時換藥，若有紅腫熱痛請立即回診拆線。",
+                "皮下瘀青": "持續冰敷，切勿揉壓，避免微血管再次破裂。",
+                "撕裂傷": "傷口按時換藥，一週後視癒合狀況安排回診拆線。",
+                "扭傷": "嚴格遵守 RICE 原則（休息、冰敷、壓迫、抬高），一週內減少患側負重。",
+                "骨折": "石膏或固定患處切勿弄濕，隨時注意末梢血液循環與知覺。",
+                "骨裂": "避免患側過度使力，多補充鈣質，依約回診複查 X 光。",
+                "脫臼": "固定期間不可自行轉動或用力，若手指腳趾發紫、冰冷或麻木請立即回診。",
+                "一度燒燙傷": "多喝水補充水分，局部保持清爽，切勿塗抹偏方。",
+                "淺 II 度燒燙傷": "絕對不可自行弄破水泡，若水泡破裂請保持清潔以防感染。",
+                "深 II 度燒燙傷": "傷口必須保持無菌且不可碰水，按時更換藥膏與敷料，留意有無紅腫、發燒或膿性分泌物。",
+                "化學品/催淚瓦斯灼傷": "請勿揉眼或碰觸患處，受污染衣物需另行處理，如視力模糊、呼吸困難或皮膚持續灼痛請立即回診。",
+                "穿透槍傷(無傷及骨頭)": "傷口深處需保持乾燥，按時服用抗生素，每日觀察引流情形。",
+                "輕度槍傷(僅擦傷表皮)": "按時換藥，注意有無紅腫發炎等感染跡象。",
+                "刀傷/穿刺傷(深部)": "傷口保持乾燥，留意有無腹痛加劇、發燒、呼吸困難或傷口滲膿，必要時立即回診。",
+                "異物殘留(玻璃/碎片)": "傷口保持乾燥，按時服藥，如有紅腫熱痛或異物感持續請回診。",
+                "動物咬傷": "傷口勿緊密包紮並按時換藥，狂犬病疫苗需依時程分次施打，如有發燒或傷口紅腫流膿請立即回診。",
+                "腦震盪": "24-48 小時內需有人陪伴觀察，如出現劇烈頭痛、反覆嘔吐、意識模糊或抽搐請立即回診。",
+                "低血糖": "隨身攜帶糖果，定時定量進食，避免空腹進行劇烈運動。",
+                "嗆水": "24-48小時內注意有無咳嗽加劇、發燒等吸入性肺炎症狀。",
+                "輕微觸電": "注意有無心悸、胸悶或局部皮膚麻木、灼傷惡化之情況。"
+            }
+        };
+
+        // --- 輔助函式：依傷勢類型生成臨床徵象 ---
+        const getClinicalSign = (part, type) => {
+            const mapping = {
+                "擦挫傷": `${part}表皮紅腫滲血`,
+                "銳器劃傷": `${part}傷口邊緣整齊並持續滲血`,
+                "皮下瘀青": `${part}呈現圓形大面積瘀血，觸診局部壓痛明顯`,
+                "撕裂傷": `${part}傷口不規則裂開且有深層組織外露`,
+                "扭傷": `${part}關節腫脹、活動時劇痛且皮下瘀血`,
+                "骨折": `${part}明顯畸形、異常活動且活動受限`,
+                "骨裂": `${part}觸壓痛劇烈、局部腫脹`,
+                "脫臼": `${part}關節外觀明顯畸形、彈性固定且活動受限，伴隨劇烈疼痛`,
+                "一度燒燙傷": `${part}皮膚發紅、乾燥並伴隨明顯灼熱疼痛感`,
+                "淺 II 度燒燙傷": `${part}局部紅腫並伴隨大面積水泡形成、劇烈疼痛`,
+                "深 II 度燒燙傷": `${part}皮膚蒼白或紅白相間、水泡破裂且創面潮濕，伴隨明顯疼痛`,
+                "化學品/催淚瓦斯灼傷": `${part}皮膚與黏膜紅腫灼熱，伴隨流淚、刺痛與咳嗽`,
+                "穿透槍傷(無傷及骨頭)": `${part}可見明顯進彈孔與出彈孔，彈道邊緣焦灼且持續湧出鮮血`,
+                "輕度槍傷(僅擦傷表皮)": `${part}可見子彈擦過之條狀挫傷與表皮擦破滲血`,
+                "刀傷/穿刺傷(深部)": `${part}可見穿刺傷口且持續滲血，傷口深度需進一步評估`,
+                "異物殘留(玻璃/碎片)": `${part}傷口可見玻璃或異物碎片殘留，周圍滲血`,
+                "動物咬傷": `${part}可見齒痕與撕裂傷口，周圍紅腫滲血`,
+                "腦震盪": `${part}受撞擊處腫脹，患者暈眩、噁心且短暫意識混亂`,
+                "低血糖": `意識模糊、全身冒冷汗且手腳不自主發抖`,
+                "嗆水": `劇烈咳嗽、呼吸急促且肺部聽診有明顯囉音`,
+                "輕微觸電": `接觸電源處可見一至二度類灼傷紅斑，局部伴隨麻木與刺痛感`
+            };
+            return mapping[type] || `${part}呈現${type}徵象`;
+        };
+
+        // --- 疫苗自動勾選 ---
+        const autoVaccineState = { tetanus: false, rabies: false };
+
+        function applyAutoVaccine(id, key, need) {
+            const cb = document.getElementById(id);
+            if (!cb) return;
+            if (need && !cb.checked) {
+                cb.checked = true;
+                autoVaccineState[key] = true;
+            } else if (!need && autoVaccineState[key]) {
+                cb.checked = false;
+                autoVaccineState[key] = false;
+            }
+        }
+
+        function updateAutoVaccines() {
+            const selected = Array.from(document.querySelectorAll('select[name="partInjury"]'))
+                .map(s => s.value).filter(Boolean)
+                .concat(Array.from(document.querySelectorAll('input[name="systemicCond"]:checked')).map(c => c.value));
+            applyAutoVaccine('treat-tetanus', 'tetanus', selected.some(t => TETANUS_TYPES.includes(t)));
+            applyAutoVaccine('treat-rabies', 'rabies', selected.some(t => RABIES_TYPES.includes(t)));
+        }
+
+        // --- 初始化：部位下拉選單 + 全身狀況勾選 ---
+        document.addEventListener("DOMContentLoaded", function () {
+            const parts = ["全身", "頭部", "頸部", "胸部", "腹部", "背部", "左手臂", "右手臂", "左腿部", "右腿部"];
+            const scrollArea = document.getElementById("asstScrollArea");
+
+            if (scrollArea) {
+                const partOptions = `<option value="">-- 無 --</option>` +
+                    Object.keys(MEDICAL_DATA.pLibrary)
+                        .filter(k => !SYSTEMIC_TYPES.includes(k))
+                        .map(k => `<option value="${k}">${k}</option>`).join('');
+
+                scrollArea.innerHTML = parts.map(part => `
+            <div class="part-cell">
+                <label>${part}</label>
+                <select name="partInjury" data-part="${part}" class="form-select form-select-sm">${partOptions}</select>
+            </div>
+        `).join('');
+
+                scrollArea.querySelectorAll('select[name="partInjury"]').forEach(sel => sel.addEventListener('change', updateAutoVaccines));
+            }
+
+            const systemicBox = document.getElementById('systemicBox');
+            if (systemicBox) {
+                SYSTEMIC_TYPES.forEach((t, i) => {
+                    const wrap = document.createElement('div');
+                    wrap.className = 'form-check form-check-inline flex-grow-1 border border-secondary rounded p-2 text-center bg-dark m-0';
+                    wrap.style.cursor = 'pointer';
+                    wrap.innerHTML = `<input class="form-check-input ms-0 me-2" type="checkbox" name="systemicCond" id="sys-${i}" value="${t}"><label class="form-check-label text-white small" for="sys-${i}">${t}</label>`;
+                    const cb = wrap.querySelector('input');
+                    wrap.addEventListener('click', e => {
+                        if (e.target !== cb && e.target.tagName !== 'LABEL') cb.click();
+                    });
+                    cb.addEventListener('change', updateAutoVaccines);
+                    systemicBox.appendChild(wrap);
+                });
+            }
+
+            // 使用者手動改疫苗勾選後，就不再由系統自動取消
+            ['treat-tetanus', 'treat-rabies'].forEach((id, idx) => {
+                const cb = document.getElementById(id);
+                if (cb) cb.addEventListener('change', () => { autoVaccineState[idx === 0 ? 'tetanus' : 'rabies'] = false; });
+            });
+        });
+
+        // --- 報告切段：把項目依字數上限打包成多則 ---
+        function packItems(items, sep, limit, firstPrefix, nextPrefix, suffix) {
+            const chunks = [];
+            let cur = firstPrefix;
+            let hasItem = false;
+            items.forEach(it => {
+                const add = (hasItem ? sep : '') + it;
+                if (hasItem && (cur + add + suffix).length > limit) {
+                    chunks.push(cur + suffix);
+                    cur = nextPrefix + it;
+                } else {
+                    cur += add;
+                }
+                hasItem = true;
+            });
+            chunks.push(cur + suffix);
+            return chunks;
+        }
+
+        function showCaseStatus(msg) {
+            const el = document.getElementById('case-status');
+            if (!el) return;
+            el.innerText = msg;
+            setTimeout(() => { if (el.innerText === msg) el.innerText = ''; }, 3000);
+        }
+
+        function renderCaseSections(sections) {
+            const box = document.getElementById('caseSections');
+            box.innerHTML = '';
+            sections.forEach((sec, i) => {
+                const len = sec.text.length;
+                const over = len > CHAT_LIMIT;
+
+                const row = document.createElement('div');
+                row.className = 'd-flex align-items-start gap-2 mb-2 p-2 rounded';
+                row.style.background = 'var(--t-soft)';
+                row.style.border = '1px solid var(--t-line)';
+
+                const txt = document.createElement('div');
+                txt.className = 'flex-grow-1 text-white font-monospace';
+                txt.style.cssText = 'white-space: pre-wrap; word-break: break-all; font-size: 0.9rem; line-height: 1.6;';
+                txt.textContent = sec.text;
+
+                const side = document.createElement('div');
+                side.className = 'text-end';
+                side.style.minWidth = '84px';
+
+                const cnt = document.createElement('div');
+                cnt.className = 'small ' + (over ? 'text-warning' : 'text-muted');
+                cnt.textContent = over ? `${len} 字 ⚠️過長` : `${len} 字`;
+
+                const btn = document.createElement('button');
+                btn.className = 'btn btn-sm btn-outline-info py-0 px-2 mt-1';
+                btn.textContent = '複製';
+                btn.onclick = () => window.copyCaseSection(i);
+
+                side.appendChild(cnt);
+                side.appendChild(btn);
+                row.appendChild(txt);
+                row.appendChild(side);
+                box.appendChild(row);
+            });
+        }
+
+        // --- 生成 SOAP 報告邏輯 ---
+        window.generateCaseReport = function () {
+            const sVal = document.getElementById('caseS').value.trim() || "患處疼痛";
+            const reason = document.getElementById('caseReason').value;
+
+            const rawInjuries = Array.from(document.querySelectorAll('select[name="partInjury"]'))
+                .filter(s => s.value !== "")
+                .map(s => ({ part: s.getAttribute('data-part'), type: s.value }));
+            const systemicList = Array.from(document.querySelectorAll('input[name="systemicCond"]:checked')).map(cb => cb.value);
+
+            if (rawInjuries.length === 0 && systemicList.length === 0) {
+                showCaseStatus("❌ 請至少選擇一個受傷部位的傷勢或全身狀況！");
+                return;
+            }
+
+            const extraTreats = Array.from(document.querySelectorAll('input[name="extraTreat"]:checked'))
+                .map(cb => cb.value);
+
+            // 同類型傷勢自動歸納合併
+            const grouped = {};
+            rawInjuries.forEach(inj => {
+                if (!grouped[inj.type]) grouped[inj.type] = [];
+                grouped[inj.type].push(inj.part);
+            });
+
+            const aTexts = [];
+            const oTexts = [];
+            const pSteps = new Set();
+            const eduSet = new Set();
+
+            for (const type in grouped) {
+                const partsCombined = grouped[type].join('、');
+                aTexts.push(`${partsCombined}${type}`);
+                oTexts.push(getClinicalSign(partsCombined, type));
+                (MEDICAL_DATA.pLibrary[type] || []).forEach(step => pSteps.add(step));
+                if (MEDICAL_DATA.eLibrary[type]) eduSet.add(`【${partsCombined}${type}】${MEDICAL_DATA.eLibrary[type]}`);
+            }
+
+            systemicList.forEach(type => {
+                aTexts.push(type);
+                oTexts.push(getClinicalSign("全身", type));
+                (MEDICAL_DATA.pLibrary[type] || []).forEach(step => pSteps.add(step));
+                if (MEDICAL_DATA.eLibrary[type]) eduSet.add(`【${type}】${MEDICAL_DATA.eLibrary[type]}`);
+            });
+
+            if (extraTreats.length > 0) {
+                eduSet.add("請留意疫苗接種處有無紅腫熱痛，如有過敏反應請立即回診。");
+            }
+
+            // P 欄依固定順序排列（未列在 STEP_ORDER 的步驟排在最後，保持原順序），疫苗放最後
+            const orderOf = s => { const i = STEP_ORDER.indexOf(s); return i === -1 ? 9999 : i; };
+            const sortedSteps = Array.from(pSteps)
+                .map((s, i) => ({ s, i }))
+                .sort((a, b) => orderOf(a.s) - orderOf(b.s) || a.i - b.i)
+                .map(x => x.s);
+            const actionItems = sortedSteps.concat(extraTreats);
+
+            // O 欄：檢查發現
+            const oParts = oTexts.slice();
+            oParts[0] = "檢查發現" + oParts[0];
+
+            // A 欄：原因接在最後一項
+            const aItems = aTexts.slice();
+            if (reason) aItems[aItems.length - 1] += ` (原因：${reason})`;
+
+            const eduItems = eduSet.size > 0 ? Array.from(eduSet) : ["請遵照醫囑休息，如有不適隨時回診。"];
+
+            // 組裝並依字數上限切段
+            const sections = [];
+            const add = (items, sep, first, next, suffix) =>
+                packItems(items, sep, CHAT_LIMIT, first, next, suffix).forEach(t => sections.push({ text: t }));
+            add([`主訴${sVal}`], "；", "S：", "S(續)：", "");
+            add(oParts, "；", "O：", "O(續)：", "");
+            add(aItems, " 合併 ", "A：", "A(續)：", "");
+            add(actionItems, " → ", "P：", "P(續)：", "");
+            add(eduItems, "；", "(衛教：", "(衛教續：", ")");
+
+            window._caseSections = sections;
+            window._caseFull = sections.map(s => s.text).join("\n");
+
+            renderCaseSections(sections);
+            const area = document.getElementById('caseResultArea');
+            area.style.display = 'block';
+            area.classList.remove('slide-in');
+            void area.offsetWidth;
+            area.classList.add('slide-in');
+            area.scrollIntoView({ behavior: 'smooth' });
+        };
+
+        // --- 複製（整份 / 單段） ---
+        window.copyCaseText = function () {
+            if (!window._caseFull) return;
+            copyText(window._caseFull, document.getElementById('case-copy-status'));
+        };
+
+        window.copyCaseSection = function (i) {
+            const sec = (window._caseSections || [])[i];
+            if (!sec) return;
+            copyText(sec.text, document.getElementById('case-copy-status'));
+        };
+
+        window.resetCaseAssistant = function () {
+            document.getElementById('caseS').value = "";
+            document.getElementById('caseReason').selectedIndex = 0;
+            document.querySelectorAll('select[name="partInjury"]').forEach(s => s.selectedIndex = 0);
+            document.querySelectorAll('input[name="systemicCond"]').forEach(cb => cb.checked = false);
+            document.querySelectorAll('input[name="extraTreat"]').forEach(cb => cb.checked = false);
+            autoVaccineState.tetanus = false;
+            autoVaccineState.rabies = false;
+            document.getElementById('caseResultArea').style.display = 'none';
+            document.getElementById('caseSections').innerHTML = "";
+            document.getElementById('case-status').innerText = "";
+            document.getElementById('case-copy-status').innerText = "";
+            window._caseSections = [];
+            window._caseFull = "";
+        };
+
+
+        // 真正的初始化入口
+        document.addEventListener("DOMContentLoaded", function () {
+            initMedicalTab();
+        });
+    
+</script>
+</body>
+</html>

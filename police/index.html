@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>INIZIO 警局｜官方網站</title>
+<link rel="icon" href="../img/favicon.png">
+<link rel="stylesheet" href="../css/city.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+ <header :class="{sc:scrolled}"><div class="prog" :style="{width:prog+'%'}"></div><div class="wrap">
+  <a class="logo" href="./"><img src="../img/logo-mark.png" alt="INIZIO"><span><b>INIZIO 警局</b><small>POLICE DEPARTMENT</small></span></a>
+  <nav>
+   <a href="../" title="返回 INIZIO 城市官網">🏙<span class="hide"> INIZIO 城市</span></a>
+   <template v-if="page==='home'">
+    <a href="#dept" class="hide">單位</a><a href="#news" class="hide">公告</a>
+    <a class="cta" v-if="joinUrl" :href="joinUrl" target="_blank" rel="noopener">🤝 加入我們</a>
+   </template>
+   <template v-if="user">
+    <a href="#portal" :class="{cur:page==='portal'}">👮 員工專區</a>
+    <span class="hide who">{{user.rank}}｜{{user.name}}</span>
+    <button @click="logout">登出</button>
+   </template>
+   <a v-else href="#login" class="cta">員工登入</a>
+  </nav>
+ </div></header>
+
+ <transition name="page" mode="out-in">
+ <div v-if="page==='home'" key="home">
+ <div class="hero"><i class="orb o1"></i><i class="orb o2"></i>
+  <div class="wrap">
+   <div>
+    <div class="eyebrow u1">INIZIO ROLEPLAY ｜ 官方執法單位</div>
+    <h1 class="u1">守護城市，維護秩序</h1>
+    <p class="u2">INIZIO 警局負責城市治安、案件偵辦與交通秩序。官方網站內容籌備中。</p>
+    <span class="u3"><a class="btn" href="#dept">認識單位</a><a class="btn" href="#login">員工登入</a><a class="btn ghost" href="../">返回城市官網</a></span>
+   </div>
+   <img class="hero-logo" src="../img/logo-full.png" alt="INIZIO ROLEPLAY">
+  </div>
+ </div>
+
+ <section id="dept"><div class="wrap">
+  <h2 v-reveal>單位介紹</h2><p class="sub" v-reveal>以下為範例內容，之後可依實際編制修改</p>
+  <div class="units">
+   <div class="unit" v-for="(d,i) in depts" :key="d.name" v-reveal="i">
+    <div class="ic">{{d.icon}}</div><h3>{{d.name}}</h3><p>{{d.desc}}</p>
+   </div>
+  </div>
+ </div></section>
+
+ <section id="news" style="padding-top:8px"><div class="wrap">
+  <h2 v-reveal>最新公告</h2><p class="sub" v-reveal>警局消息</p>
+  <ul class="news"><li v-for="(n,i) in news" :key="n.t" v-reveal="i"><time>{{n.d}}</time><span><span class="tag" v-if="n.hot">重要</span>{{n.t}}</span></li></ul>
+ </div></section>
+
+ <section style="padding-top:8px"><div class="wrap">
+  <div class="join" v-reveal>
+   <div><b>🤝 加入我們</b><small>警局人員招募</small></div>
+   <a class="btn" v-if="joinUrl" :href="joinUrl" target="_blank" rel="noopener">立即應徵</a>
+   <span class="btn off" v-else>準備中</span>
+  </div>
+ </div></section>
+ </div>
+
+ <main v-else-if="page==='login'" key="login"><div class="wrap">
+  <div class="card pd-login" :class="{shake}">
+   <img class="pd-login-logo" src="../img/logo-full.png" alt="INIZIO ROLEPLAY">
+   <h2>警局員工登入</h2>
+   <label for="pd-id">員工編號</label><input id="pd-id" v-model.trim="f.id" placeholder="例如 PD001" autocomplete="username" @keyup.enter="login">
+   <label for="pd-pw">密碼</label><input id="pd-pw" v-model="f.pw" type="password" autocomplete="current-password" @keyup.enter="login">
+   <div class="pd-error" role="alert">{{err}}</div>
+   <button class="btn pd-submit" :disabled="busy" @click="login">{{busy?'登入中…':'登入'}}</button>
+   <div class="hint">測試帳號（編號 / 密碼）<br>PD001 / admin123（總警監）<br>PD002 / 1234（一級警員）</div>
+  </div>
+ </div></main>
+
+ <main v-else-if="page==='portal' && user" key="portal"><div class="wrap pd-portal">
+  <article class="card">
+   <div class="eyebrow">POLICE DEPARTMENT</div>
+   <h1>歡迎，{{user.name}}</h1>
+   <p>員工編號：{{user.id}}　｜　職級：{{user.rank}}</p>
+   <p class="mut">警局員工專區已開放登入，內部內容將陸續新增。</p>
+   <button class="btn" @click="logout">登出</button>
+  </article>
+ </div></main>
+ <main v-else key="deny"><div class="wrap"><div class="card pd-login"><p>請先登入警局員工帳號。</p><a class="btn" href="#login">前往登入</a></div></div></main>
+ </transition>
+
+ <footer>© INIZIO ROLEPLAY ｜ INIZIO 警局<br><a href="../" style="text-decoration:underline">← 返回 INIZIO 城市官網</a><br>本站為角色扮演（RP）用途，內容均為虛構</footer>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/vue@3.4.21/dist/vue.global.prod.js"></script>
+<script src="js/police.js"></script>
+</body>
+</html>

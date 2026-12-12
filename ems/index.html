@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>INIZIO 醫護局｜官方網站</title>
+<link rel="icon" href="img/favicon.png">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="app">
+ <header :class="{sc:scrolled}"><div class="prog" :style="{width:prog+'%'}"></div><div class="wrap">
+  <div class="logo" @click="go('home')"><img class="logo-img" src="img/logo-mark.png" alt="INIZIO"><span class="logo-text"><b>INIZIO 醫護局</b><small>MEDICAL BUREAU</small></span></div>
+  <nav>
+   <a href="../" class="citylink" title="返回 INIZIO 城市官網">🏙<span class="hide"> INIZIO 城市</span></a>
+   <a v-if="page==='home'" href="#home" class="hide" @click.prevent="scrollTo('dept')">部門</a>
+   <a v-if="page==='home'" href="#home" class="hide" @click.prevent="scrollTo('news')">公告</a>
+   <a v-if="!user" href="#rules" :class="{cur:page==='rules'}">市民須知</a>
+   <a v-if="!user" href="#prices" :class="{cur:page==='prices'}">價目表</a>
+   <a v-if="!user && joinUrl" class="joinbtn" :href="joinUrl" target="_blank" rel="noopener">🤝 加入我們</a>
+   <template v-if="user">
+    <a href="#portal" :class="{cur:page==='portal'}">📖 手冊</a>
+    <a href="#profile" :class="{cur:page==='profile'&&!viewUser}" @click="viewUser=null;photoErr=false">👤 個人資料</a>
+    <a v-if="isManager" href="#staff" :class="{cur:page==='staff'||(page==='profile'&&viewUser)}">👥 員工總覽</a>
+    <span class="hide who">{{user.rank}}｜{{user.name}}</span>
+    <button @click="logout">登出</button>
+   </template>
+   <a v-else href="#login" class="cta">員工登入</a>
+  </nav>
+ </div></header>
+
+ <transition name="page" mode="out-in">
+ <main v-if="page==='home'" key="home">
+  <div class="hero"><i class="orb o1"></i><i class="orb o2"></i>
+   <svg class="ecg" viewBox="0 0 900 120" preserveAspectRatio="none" aria-hidden="true"><path d="M0 60H200L230 60L250 18L275 102L300 60H520L550 60L570 28L592 88L612 60H900"/></svg>
+   <div class="wrap hero-in"><div class="hero-txt">
+   <div class="eyebrow u1">INIZIO ROLEPLAY ｜ 官方醫療單位</div>
+   <h1 class="u1">守護市民健康，是我們的使命</h1>
+   <p class="u2">INIZIO 醫護局統籌全市急救、醫療、藥政與公共衛生。全年無休，24 小時待命。</p>
+   <span class="u3"><a class="btn join" v-if="joinUrl" :href="joinUrl" target="_blank" rel="noopener">🤝 加入我們</a><a class="btn" href="#login">員工登入</a><a class="btn ghost" href="#home" @click.prevent="scrollTo('dept')">認識部門</a></span>
+   </div>
+   <img class="hero-logo" src="img/logo-full.png" alt="INIZIO ROLEPLAY">
+  </div></div>
+  <section id="citizen"><div class="wrap"><h2 v-reveal>市民服務</h2>
+   <div class="grid">
+    <a class="card hv link-card" href="#rules" v-reveal="0"><div class="ic">📋</div><h3>市民須知</h3><p>就醫時的 RP 規範與院內守則</p></a>
+    <a class="card hv link-card" href="#prices" v-reveal="1"><div class="ic">💰</div><h3>收費標準</h3><p>掛號、出勤、手術與藥物價目表</p></a>
+    <a class="card hv link-card" v-if="joinUrl" :href="joinUrl" target="_blank" rel="noopener" v-reveal="2"><div class="ic">🤝</div><h3>加入我們</h3><p>醫護人員招募，填寫應徵表單</p></a>
+   </div>
+  </div></section>
+  <section id="dept"><div class="wrap"><h2 v-reveal>部門介紹</h2>
+   <div class="grid"><div class="card hv" v-for="(d,i) in depts" :key="d.n" v-reveal="i"><div class="ic">{{d.i}}</div><h3>{{d.n}}</h3><p>{{d.d}}</p></div></div>
+  </div></section>
+  <section id="news"><div class="wrap"><h2 v-reveal>最新公告</h2>
+   <ul class="news card"><li v-for="(n,i) in news" :key="n.t" v-reveal="i"><time>{{n.d}}</time><span><span class="hot" v-if="n.hot">重要</span>{{n.t}}</span></li></ul>
+  </div></section>
+ </main>
+
+ <main v-else-if="page==='login'" key="login"><div class="wrap">
+  <div class="card login rise" :class="{shake}">
+   <img class="login-logo" src="img/logo-full.png" alt="INIZIO ROLEPLAY">
+   <h2>員工登入</h2>
+   <label>員工編號</label><input v-model.trim="f.id" placeholder="例如 MB001" @keyup.enter="login">
+   <label>密碼</label><input v-model="f.pw" type="password" @keyup.enter="login">
+   <transition name="fade"><div class="err" :key="err">{{err}}</div></transition>
+   <button class="btn" style="width:100%" :disabled="busy" @click="login">{{busy?'登入中…':'登入'}}</button>
+   <div class="hint">測試帳號（編號 / 密碼）<br>MB001 / admin123（院長）　MB003 / vice123（副院長）<br>MB002、MB004～MB008 / 1234（員工）</div>
+  </div>
+ </div></main>
+
+ <main v-else-if="page==='portal' && user" key="portal"><div class="wrap portal">
+  <aside class="side card" :class="{closed:!open}">
+   <div class="bar"><b>📖 員工手冊</b><button class="btn sm menu" @click="open=!open">目錄</button></div>
+   <div class="list">
+    <input v-model="q" placeholder="搜尋章節或內容…">
+    <button class="ch" v-for="c in filtered" :key="c.i" :class="{on:c.i===cur}" @click="select(c.i)">{{c.title}}</button>
+    <div v-if="!filtered.length" class="hint">找不到相關內容</div>
+   </div>
+  </aside>
+  <transition name="swap" mode="out-in">
+  <article class="card doc" v-if="chapter" :key="cur">
+   <div class="bar"><span class="badge">{{user.rank}}</span></div>
+   <h1>{{chapter.title}}</h1>
+   <template v-for="(b,i) in blocks" :key="cur+'-'+i">
+    <h3 v-if="b.t==='h'">{{b.s}}</h3>
+    <h4 v-else-if="b.t==='h4'">{{b.s}}</h4>
+    <div v-else-if="b.t==='tbl'" class="tbl"><table>
+     <thead><tr><th v-for="(c,ci) in b.rows[0]" :key="ci"><rich :s="c"></rich></th></tr></thead>
+     <tbody><tr v-for="(r,ri) in b.rows.slice(1)" :key="ri"><td v-for="(c,ci) in r" :key="ci"><rich :s="c"></rich></td></tr></tbody>
+    </table></div>
+    <blockquote v-else-if="b.t==='q'" class="quote"><rich :s="b.s"></rich></blockquote>
+    <hr v-else-if="b.t==='hr'">
+    <p v-else-if="b.t==='img'" class="pic"><rich :s="b.s"></rich></p>
+    <li v-else-if="b.t==='li'"><rich :s="b.s"></rich></li>
+    <li v-else-if="b.t==='li2'" class="sub"><rich :s="b.s"></rich></li>
+    <p v-else-if="b.t==='ol'" class="ol"><b>{{b.n}}.</b><span><rich :s="b.s"></rich></span></p>
+    <p v-else><rich :s="b.s"></rich></p>
+   </template>
+   <p class="hint" v-if="chapter.upd">最後更新：{{chapter.upd}}</p>
+  </article>
+  <article class="card doc" v-else-if="hb==='loading'" key="ld"><p class="mut">📖 手冊載入中…</p></article>
+  <article class="card doc" v-else-if="hb==='err'" key="er"><h1>無法載入手冊</h1><p>{{hbErr}}</p><button class="btn sm" @click="loadHandbook">重新載入</button></article>
+  <article class="card doc" v-else key="em"><p class="mut">目前沒有章節。</p></article>
+  </transition>
+ </div></main>
+
+ <main v-else-if="page==='rules'||page==='prices'" :key="page"><div class="wrap pubpage">
+  <article class="card doc" v-if="pg">
+   <h1>{{pg.title}}</h1>
+   <template v-for="(b,i) in pageBlocks" :key="page+'-'+i">
+    <h3 v-if="b.t==='h'">{{b.s}}</h3>
+    <h4 v-else-if="b.t==='h4'">{{b.s}}</h4>
+    <div v-else-if="b.t==='tbl'" class="tbl"><table>
+     <thead><tr><th v-for="(c,ci) in b.rows[0]" :key="ci"><rich :s="c"></rich></th></tr></thead>
+     <tbody><tr v-for="(r,ri) in b.rows.slice(1)" :key="ri"><td v-for="(c,ci) in r" :key="ci"><rich :s="c"></rich></td></tr></tbody>
+    </table></div>
+    <blockquote v-else-if="b.t==='q'" class="quote"><rich :s="b.s"></rich></blockquote>
+    <hr v-else-if="b.t==='hr'">
+    <p v-else-if="b.t==='img'" class="pic"><rich :s="b.s"></rich></p>
+    <li v-else-if="b.t==='li'"><rich :s="b.s"></rich></li>
+    <li v-else-if="b.t==='li2'" class="sub"><rich :s="b.s"></rich></li>
+    <p v-else-if="b.t==='ol'" class="ol"><b>{{b.n}}.</b><span><rich :s="b.s"></rich></span></p>
+    <p v-else><rich :s="b.s"></rich></p>
+   </template>
+   <p class="hint" v-if="pg.upd">最後更新：{{pg.upd}}</p>
+  </article>
+  <article class="card doc" v-else-if="pgErr"><h1>無法載入頁面</h1><p>{{pgErr}}</p><button class="btn sm" @click="loadPage(page)">重新載入</button></article>
+  <article class="card doc" v-else><p class="mut">載入中…</p></article>
+ </div></main>
+ <main v-else-if="page==='profile' && user" key="profile"><div class="wrap profile">
+  <div class="back" v-if="viewUser"><button class="btn sm" @click="go('staff')">← 返回員工總覽</button><span class="mut">高層檢視模式</span></div>
+  <div class="card pf-card rise">
+   <div class="pf-cover"><img src="img/logo-mark.png" alt=""></div>
+   <div class="pf-head">
+    <div class="avatar">
+     <img v-if="pu.photo && !photoErr" :src="pu.photo" :alt="pu.name" @error="photoErr=true">
+     <span v-else>{{pu.name.slice(0,1)}}</span>
+    </div>
+    <div class="pf-name"><h1>{{pu.name}}</h1><span class="badge">{{pu.rank}}</span></div>
+   </div>
+   <div class="pf-grid">
+    <div class="pf-item" v-reveal="0"><small>員工編號</small><b>{{pu.id}}</b></div>
+    <div class="pf-item" v-reveal="1"><small>職位</small><b>{{pu.rank}}</b></div>
+    <div class="pf-item" v-reveal="2"><small>性別</small><b>{{pu.gender==='女'?'♀ 女':pu.gender==='男'?'♂ 男':'—'}}</b></div>
+    <div class="pf-item" v-reveal="3"><small>錄取日期</small><b>{{pu.hired||'—'}}</b></div>
+    <div class="pf-item" v-reveal="4"><small>已任職</small><b>{{tenure}} 天</b></div>
+   </div>
+  </div>
+  <div class="ptabs" role="tablist">
+   <button v-for="t in ptabs" :key="t.k" type="button" role="tab" :class="{on:curTab===t.k}" :aria-selected="curTab===t.k" @click="ptab=t.k">{{t.i}} {{t.n}}<em v-if="t.c!==''">{{t.c}}</em></button>
+  </div>
+  <transition name="swap" mode="out-in">
+  <div class="card pf-outfit" v-if="curTab==='outfit'" key="outfit">
+   <div class="bar"><h2>👔 我的制服</h2><span class="mut"><template v-if="og">{{og==='女'?'♀ 女款':'♂ 男款'}}｜</template>已解鎖 {{outfitOk}} / {{outfits.length}} 款</span></div>
+   <div class="rankcolor" v-if="backText">背後文字：<span class="bt">{{backText}}</span><span class="mut">（制服背面印製）</span></div>
+   <div class="outfits">
+    <div class="outfit" v-for="(o,i) in outfits" :key="o.id" :class="{lock:!o.ok,on:o.on,pick:o.ok&&!viewUser,tip:tipId===o.id}" v-reveal="Math.min(i,6)" @click="pickOutfit(o)">
+     <div class="of-img">
+      <span class="of-ph">👔</span>
+      <img v-if="o.img" :src="o.img" :alt="o.name" loading="lazy" @error="$event.target.remove()">
+      <em v-if="!o.ok" class="lockmark">🔒</em><em v-if="o.on" class="onmark">目前穿著</em>
+      <div class="of-tip">
+       <b>{{o.name}}</b>
+       <ul><li v-for="t in o.tips" :key="t.k"><span>{{t.k}}：</span>{{t.v}}</li></ul>
+      </div>
+      <button class="of-info" type="button" aria-label="款式細節" @click.stop="tipId = tipId===o.id ? '' : o.id">ⓘ</button>
+     </div>
+     <div class="of-body"><b>{{o.name}}</b><div class="mut">{{o.desc}}</div>
+      <div class="need" v-if="!o.ok">晉升至「{{o.minRank}}」解鎖</div><div class="need ok" v-else>{{o.minRank}} 起可選</div></div>
+    </div>
+   </div>
+   <p class="hint" v-if="!viewUser">這裡只顯示符合角色性別的款式。職位越高，可選的款式越多。滑鼠移到款式上（手機點 ⓘ）可看外套、襯衫、手套等搭配編號。點選已解鎖的款式即可標記「目前穿著」（只記錄在這個瀏覽器）。</p>
+  </div>
+  <div class="card pf-veh" v-else-if="curTab==='veh'" key="veh">
+   <div class="bar"><h2>🚗 車輛使用權限</h2><span class="mut">可使用 {{vehicleOk}} / {{vehicles.length}} 項</span></div>
+   <div class="chips vf">
+    <button :class="{on:!vOnly}" @click="vOnly=false">全部 {{vehicles.length}}</button>
+    <button :class="{on:vOnly}" @click="vOnly=true">只看可使用 {{vehicleOk}}</button>
+   </div>
+   <div class="vehs">
+    <div class="veh" v-for="(v,i) in vList" :key="v.id" :class="{ok:v.ok}" v-reveal="Math.min(i,6)">
+     <div class="vimg">
+      <span class="vph">{{v.icon||'🚗'}}</span>
+      <img v-if="v.img" :src="v.img" :alt="v.name" loading="lazy" @error="$event.target.remove()">
+      <em class="vtype" v-if="v.type">{{v.type}}</em><em class="vlock" v-if="!v.ok">🔒</em>
+     </div>
+     <div class="vbody"><b>{{v.name}}</b><code class="vcode" v-if="v.code">{{v.code}}</code>
+      <div class="vst ok" v-if="v.ok">✅ 可使用</div>
+      <template v-else>
+       <div class="vst" v-if="!v.rankOk">🔒 需晉升至「{{v.minRank}}」</div>
+       <div class="vst" v-if="!v.certOk">🎓 需取得「{{v.cert}}」</div>
+      </template>
+      <div class="mut vnote" v-if="v.note">{{v.note}}</div>
+     </div>
+    </div>
+   </div>
+  </div>
+  <div class="card pf-certs" v-else-if="curTab==='cert'" key="cert">
+   <div class="bar"><h2>🎓 資格與證照</h2><span class="mut">共 {{certs.length}} 項</span></div>
+   <div class="certs" v-if="certs.length">
+    <div class="cert" v-for="(c,i) in certs" :key="c.name" v-reveal="i">
+     <div class="cic">{{c.icon||'📜'}}</div>
+     <div><b>{{c.name}}</b><div class="mut">取得日期：{{c.date}}</div><div class="mut" v-if="c.note">{{c.note}}</div></div>
+    </div>
+   </div>
+   <p v-else class="mut">目前尚無登錄的證照</p>
+  </div>
+  <div class="card pf-promo" v-else-if="curTab==='promo' && promo" key="promo">
+   <div class="bar"><h2>🎯 下一階升遷條件</h2><span class="mut" v-if="!promo.top">{{pu.rank}} → {{promo.next}}</span></div>
+   <p v-if="promo.top" class="mut">你已經是最高職位。</p>
+   <template v-else>
+    <p v-if="!promo.items.length" class="mut">目前沒有設定條件資料，請洽高層。</p>
+    <template v-else>
+     <p class="mut" style="margin:0 0 10px">已達成 {{promo.got}} / {{promo.items.length}} 項（由高層確認）</p>
+     <ul class="checks"><li v-for="(c,i) in promo.items" :key="c.id" :class="{ok:c.ok}" v-reveal="i"><span class="ck">{{c.ok?'✓':''}}</span><span>{{c.t}}</span></li></ul>
+    </template>
+    <p class="promo-note" v-if="promo.note">📝 {{promo.note}}</p>
+   </template>
+  </div>
+  <div class="card pf-time" v-else key="time">
+   <div class="bar"><h2>🕘 歷程紀錄</h2><span class="mut">共 {{timeline.length}} 筆</span></div>
+   <ol class="tl">
+    <li v-for="(e,i) in timeline" :key="e.date+e.type+e.text" :data-t="e.type" v-reveal="Math.min(i,6)">
+     <i class="dot">{{e.icon}}</i>
+     <div class="tl-body"><div class="tl-top"><time>{{e.date}}</time><span class="chip">{{e.type}}</span></div><div class="tl-text">{{e.text}}</div></div>
+    </li>
+   </ol>
+  </div>
+  </transition>
+ </div></main>
+
+ <main v-else-if="page==='staff' && isManager" key="staff"><div class="wrap staff">
+  <div class="bar st-head"><h1>👥 員工總覽</h1><span class="mut">僅高層可查看</span></div>
+  <div class="st-stats">
+   <div class="stat"><b>{{staffAll.length}}</b><small>員工總數</small></div>
+   <div class="stat"><b>{{avgTenure}}</b><small>平均任職天數</small></div>
+   <div class="stat"><b>{{certTotal}}</b><small>證照總數</small></div>
+   <div class="stat" :class="{warn:warnTotal}"><b>{{warnTotal}}</b><small>警告紀錄</small></div>
+  </div>
+  <div class="st-tools">
+   <input v-model="sq" placeholder="🔍 搜尋姓名或員工編號…">
+   <select v-model="sb"><option value="rank">排序：職位高到低</option><option value="hired">排序：錄取日期（舊到新）</option><option value="tenure">排序：任職天數</option><option value="name">排序：姓名</option></select>
+  </div>
+  <div class="chips">
+   <button :class="{on:rf===''}" @click="rf=''">全部 {{staffAll.length}}</button>
+   <button v-for="c in rankChips" :key="c.r" :class="{on:rf===c.r}" @click="rf=c.r">{{c.r}} {{c.n}}</button>
+  </div>
+  <div class="st-grid">
+   <div class="card hv st-card" v-for="(s,i) in staffList" :key="s.id" v-reveal="Math.min(i,8)" tabindex="0" @click="openStaff(s.id)" @keyup.enter="openStaff(s.id)">
+    <div class="st-top">
+     <div class="avatar sm"><span>{{s.name.slice(0,1)}}</span><img v-if="s.photo" :src="s.photo" alt="" @error="$event.target.remove()"></div>
+     <div class="st-id"><b>{{s.name}}</b><span class="badge">{{s.rank}}</span><small>{{s.id}}</small></div>
+    </div>
+    <div class="st-meta">
+     <div><small>錄取日期</small>{{s.hired||'—'}}</div>
+     <div><small>已任職</small>{{s.tenure}} 天</div>
+     <div><small>證照</small>{{s.certN}} 項</div>
+     <div><small>升遷條件</small>{{s.top?'最高職位':(s.total?s.got+' / '+s.total:'—')}}</div>
+    </div>
+    <div class="flag" v-if="s.warnN">⚠️ 警告紀錄 {{s.warnN}} 筆</div>
+   </div>
+  </div>
+  <p v-if="!staffList.length" class="mut">找不到符合的員工</p>
+ </div></main>
+ <main v-else-if="page==='staff' && user" key="noaccess"><div class="wrap"><div class="card login"><p>「員工總覽」僅限高層（院長、副院長、主任）查看。</p><a class="btn" href="#portal">回到員工手冊</a></div></div></main>
+ <main v-else key="deny"><div class="wrap"><div class="card login"><p>請先登入。</p><a class="btn" href="#login">前往登入</a></div></div></main>
+ </transition>
+
+ <!-- 登入後才會出現：右下角懸浮工具箱 -->
+ <template v-if="user">
+  <transition name="tool">
+   <section class="toolbox" :class="{max:toolMax}" v-show="toolOpen" role="dialog" aria-label="醫療小工具">
+    <div class="tb-head">
+     <b>🧰 醫療小工具</b><span class="tb-sub">/me 主控台・SOAP 病例・藥物指南・醫藥費計價</span><span class="sp"></span>
+     <button @click="toolMax=!toolMax" :title="toolMax?'縮小':'放大'">{{toolMax?'🗗':'🗖'}}</button>
+     <button @click="toolOpen=false" title="關閉">✕</button>
+    </div>
+    <iframe v-if="toolLoaded" src="tool.html" title="醫療小工具" allow="clipboard-write; clipboard-read"></iframe>
+   </section>
+  </transition>
+  <button class="fab" :class="{on:toolOpen}" @click="toggleTool" :aria-label="toolOpen?'關閉醫療小工具':'開啟醫療小工具'" title="醫療小工具">
+   <transition name="ic" mode="out-in"><span :key="toolOpen">{{toolOpen?'✕':'🧰'}}</span></transition>
+  </button>
+ </template>
+ <transition name="pop"><button v-if="scrolled" class="top" @click="toTop" aria-label="回到頂端">↑</button></transition>
+ <footer>© INIZIO ROLEPLAY ｜ INIZIO 醫護局<br><a href="../" class="footlink">← 返回 INIZIO 城市官網</a><br>本站為角色扮演（RP）用途，內容均為虛構</footer>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/vue@3.4.21/dist/vue.global.prod.js"></script>
+<script src="js/data.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

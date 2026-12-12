@@ -1,0 +1,20 @@
+.who{color:rgba(255,255,255,.75);font-size:13px;padding:0 6px}
+nav button{background:transparent;color:#fff;border:1px solid rgba(255,255,255,.4);border-radius:8px;padding:7px 12px;font:inherit;cursor:pointer}
+nav button:hover{background:rgba(255,255,255,.14)}
+.pd-login{max-width:380px;margin:60px auto}
+.pd-login-logo{display:block;width:150px;margin:0 auto 10px;filter:invert(1)}
+.pd-login h2{text-align:center;margin:0 0 18px}
+.pd-login label{display:block;font-weight:600}
+.pd-login input{width:100%;padding:10px;border:1px solid var(--bd);border-radius:8px;background:var(--bg);color:var(--tx);font:inherit;margin:6px 0 14px;transition:border-color .2s,box-shadow .2s}
+.pd-login input:focus{outline:0;border-color:var(--pri);box-shadow:0 0 0 3px rgba(136,177,255,.3)}
+.pd-error{min-height:1.5em;color:var(--red);font-size:14px}
+.pd-submit{width:100%;cursor:pointer}
+.pd-submit:disabled{opacity:.65;cursor:wait}
+.pd-login.shake{animation:pd-shake .45s}
+.pd-portal{max-width:760px;padding-top:40px;padding-bottom:40px}
+.pd-portal h1{font-size:28px;margin-bottom:8px}
+.pd-portal .eyebrow{margin-bottom:10px}
+.pd-portal .btn{margin-top:12px;cursor:pointer}
+@keyframes pd-shake{25%{transform:translateX(-5px)}50%{transform:translateX(5px)}75%{transform:translateX(-3px)}}
+@media(prefers-color-scheme:dark){.pd-login-logo{filter:none}}
+@media(max-width:700px){nav .who{display:none}.pd-login{margin:32px auto}}

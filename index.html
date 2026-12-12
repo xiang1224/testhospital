@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>INIZIO ROLEPLAY｜城市官方網站</title>
+<link rel="icon" href="img/favicon.png">
+<link rel="stylesheet" href="css/city.css">
+</head>
+<body>
+<div id="app">
+ <header :class="{sc:scrolled}"><div class="prog" :style="{width:prog+'%'}"></div><div class="wrap">
+  <a class="logo" href="#"><img src="img/logo-mark.png" alt="INIZIO"><span><b>INIZIO CITY</b><small>ROLEPLAY</small></span></a>
+  <nav>
+   <a href="#units" class="hide">單位</a><a href="#docs" :class="{cur:page==='docs'}">城市規章</a><a href="#news" class="hide">公告</a><a href="#join" class="cta">加入我們</a>
+  </nav>
+ </div></header>
+
+ <transition name="page" mode="out-in">
+ <div v-if="page==='home'" key="home">
+  <div class="hero"><i class="orb o1"></i><i class="orb o2"></i>
+   <div class="wrap">
+    <div>
+     <div class="eyebrow u1">OFFICIAL WEBSITE</div>
+     <h1 class="u1">歡迎來到 INIZIO 城市</h1>
+     <p class="u2">城市官方入口。選擇下方單位，進入各單位的官方網站；也請先閱讀城市規章與世界觀。</p>
+     <span class="u3"><a class="btn" href="#units">前往各單位</a><a class="btn ghost" href="#docs">城市規章</a></span>
+    </div>
+    <img class="hero-logo" src="img/logo-full.png" alt="INIZIO ROLEPLAY">
+   </div>
+  </div>
+
+  <section id="units"><div class="wrap">
+   <h2 v-reveal>城市單位</h2><p class="sub" v-reveal>點選單位，進入該單位官網</p>
+   <div class="units">
+    <a class="unit" v-for="(u,i) in units" :key="u.name" :href="u.href||null" :class="{soon:!u.href}" v-reveal="i">
+     <div class="ic">{{u.icon}}</div><span class="en">{{u.en}}</span><h3>{{u.name}}</h3>
+     <p>{{u.desc}}</p><span class="go" v-if="u.href">進入官網 <span>→</span></span><span class="go" v-else>敬請期待</span>
+    </a>
+   </div>
+  </div></section>
+
+  <section id="rules" style="padding-top:8px"><div class="wrap">
+   <h2 v-reveal>城市規章與世界觀</h2><p class="sub" v-reveal>所有市民都必須遵守的扮演規章與世界觀設定</p>
+   <div class="units">
+    <a class="unit" v-for="(c,i) in catCards" :key="c.name" :href="c.href" v-reveal="i">
+     <div class="ic">{{c.icon}}</div><h3>{{c.name}}</h3><p>{{c.desc}}</p>
+     <span class="go">閱讀 {{c.n||''}} 篇規章 <span>→</span></span>
+    </a>
+   </div>
+  </div></section>
+
+  <section id="news" style="padding-top:8px"><div class="wrap">
+   <h2 v-reveal>城市公告</h2><p class="sub" v-reveal>最新消息</p>
+   <ul class="news"><li v-for="(n,i) in news" :key="n.t" v-reveal="Math.min(i,5)"><time>{{n.d}}</time><span><span class="tag" v-if="n.hot">重要</span>{{n.t}}</span></li></ul>
+  </div></section>
+
+  <section id="join" style="padding-top:8px"><div class="wrap">
+   <h2 v-reveal>加入我們</h2><p class="sub" v-reveal>各單位人員招募</p>
+   <div class="joins">
+    <div class="join" v-for="(j,i) in joins" :key="j.unit" v-reveal="i">
+     <div><b>{{j.unit}}</b><small>{{j.label}}</small></div>
+     <a class="btn" v-if="j.href" :href="j.href" target="_blank" rel="noopener">立即應徵</a>
+     <span class="btn off" v-else>準備中</span>
+    </div>
+   </div>
+  </div></section>
+ </div>
+
+ <main v-else key="docs"><div class="wrap docs">
+  <aside class="dside card" :class="{closed:!open}">
+   <div class="bar"><b>📚 城市規章</b><button class="btn sm menu" @click="open=!open">目錄</button></div>
+   <div class="dlist">
+    <input v-model="q" placeholder="搜尋規章內容…">
+    <div v-for="g in groups" :key="g.name" class="dgroup">
+     <div class="dgt">{{g.icon}} {{g.name}}</div>
+     <a v-for="d in g.items" :key="d.id" :href="'#docs-'+d.id" :class="{on:doc&&d.id===doc.id}">{{d.title}}</a>
+    </div>
+    <div v-if="st==='ok' && !groups.length" class="hint">找不到相關內容</div>
+   </div>
+  </aside>
+  <transition name="swap" mode="out-in">
+   <article class="card doc" v-if="doc" :key="doc.id">
+    <div class="doc-cat">{{doc.cat}}</div>
+    <h1>{{doc.title}}</h1>
+    <template v-for="(b,i) in blocks" :key="i">
+     <h3 v-if="b.t==='h'">{{b.s}}</h3>
+     <h4 v-else-if="b.t==='h4'">{{b.s}}</h4>
+     <div v-else-if="b.t==='tbl'" class="tbl"><table>
+      <thead><tr><th v-for="(c,ci) in b.rows[0]" :key="ci"><rich :s="c"></rich></th></tr></thead>
+      <tbody><tr v-for="(r,ri) in b.rows.slice(1)" :key="ri"><td v-for="(c,ci) in r" :key="ci"><rich :s="c"></rich></td></tr></tbody>
+     </table></div>
+     <blockquote v-else-if="b.t==='q'" class="quote"><rich :s="b.s"></rich></blockquote>
+     <hr v-else-if="b.t==='hr'">
+     <p v-else-if="b.t==='img'" class="pic"><rich :s="b.s"></rich></p>
+     <li v-else-if="b.t==='li'"><rich :s="b.s"></rich></li>
+     <li v-else-if="b.t==='li2'" class="sub"><rich :s="b.s"></rich></li>
+     <p v-else-if="b.t==='ol'" class="ol"><b>{{b.n}}.</b><span><rich :s="b.s"></rich></span></p>
+     <p v-else><rich :s="b.s"></rich></p>
+    </template>
+    <div class="pager">
+     <a v-if="prev" :href="'#docs-'+prev.id" class="pg"><small>← 上一篇</small>{{prev.title}}</a><span v-else></span>
+     <a v-if="next" :href="'#docs-'+next.id" class="pg r"><small>下一篇 →</small>{{next.title}}</a>
+    </div>
+   </article>
+   <article class="card doc" v-else-if="st==='err'" key="er"><h1>無法載入規章</h1><p>{{err}}</p><button class="btn sm" @click="loadDocs">重新載入</button></article>
+   <article class="card doc" v-else key="ld"><p class="mut">📚 規章載入中…</p></article>
+  </transition>
+ </div></main>
+ </transition>
+
+ <footer>© INIZIO ROLEPLAY<br>本站為角色扮演（RP）用途，內容均為虛構</footer>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/vue@3.4.21/dist/vue.global.prod.js"></script>
+<script src="js/md.js"></script>
+<script src="js/city.js"></script>
+</body>
+</html>
