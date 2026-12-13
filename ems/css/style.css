@@ -46,11 +46,14 @@ footer{text-align:center;color:var(--mut);padding:28px 18px;font-size:13px;borde
 }
 
 /* 手冊內容排版 */
-.doc h3{font-size:19px;border-left:4px solid var(--pri);padding-left:10px}
+.doc h2,.doc h3{font-size:19px;border-left:4px solid var(--pri);padding-left:10px}
 .doc h4{margin:20px 0 6px;font-size:16px;color:var(--pri2)}
 .doc li{list-style:none;position:relative;padding-left:1.3em}
+.doc ol li{list-style:decimal;list-style-position:inside;padding-left:0}
+.doc ol li::before{content:none}
+.doc ul,.doc ol{margin:8px 0;padding-left:0}
 .doc li::before{content:"•";position:absolute;left:.3em;color:var(--pri)}
-.doc li.sub{margin-left:1.6em}.doc li.sub::before{content:"◦"}
+.doc li.sub,.doc ul.sub li{margin-left:1.6em}.doc li.sub::before,.doc ul.sub li::before{content:"◦"}
 .doc p.ol{display:flex;gap:.5em;margin:8px 0}.doc p.ol b{flex:none;color:var(--pri2)}
 .doc p{margin:8px 0}
 .doc img{max-width:100%;height:auto;border-radius:8px;border:1px solid var(--bd);display:block}

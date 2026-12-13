@@ -15,6 +15,53 @@ function parseMd(txt, fname) {
   }
   return { title: meta.title || fname.replace(/\.md$/, ''), upd: meta.updated || '', body };
 }
+function parseHandbookHtml(txt, fname) {
+  const doc = new DOMParser().parseFromString(txt, 'text/html');
+  const content = doc.querySelector('#manual-content');
+  if (!content) throw new Error(fname + '（缺少 #manual-content）');
+  const inline = node => {
+    if (node.nodeType === Node.TEXT_NODE) return node.nodeValue;
+    if (node.nodeType !== Node.ELEMENT_NODE) return '';
+    const tag = node.tagName.toLowerCase();
+    const children = [...node.childNodes].map(inline).join('');
+    if (tag === 'br') return '<br>';
+    if (tag === 'strong' || tag === 'b') return '**' + children + '**';
+    if (tag === 'code') return '`' + children + '`';
+    if (tag === 'a') return '[' + children + '](' + node.getAttribute('href') + ')';
+    if (tag === 'img') return '![' + (node.getAttribute('alt') || '') + '](' + node.getAttribute('src') + ')';
+    if (tag === 'script' || tag === 'style') return '';
+    return children;
+  };
+  const lines = [];
+  [...content.children].forEach(el => {
+    const tag = el.tagName.toLowerCase();
+    if (tag === 'h2' || tag === 'h3') lines.push((tag === 'h2' ? '## ' : '### ') + inline(el));
+    else if (tag === 'p') lines.push(inline(el));
+    else if (tag === 'ul' || tag === 'ol') {
+      const start = Number(el.getAttribute('start')) || 1;
+      [...el.children].filter(item => item.tagName.toLowerCase() === 'li').forEach((item, i) => {
+        const sub = tag === 'ul' && el.classList.contains('sub');
+        lines.push(tag === 'ol' ? (start + i) + '. ' + inline(item) : (sub ? '  ' : '') + '- ' + inline(item));
+      });
+    } else if (tag === 'table' || (tag === 'div' && el.classList.contains('tbl'))) {
+      const table = tag === 'table' ? el : el.querySelector('table');
+      const rows = [...table.querySelectorAll('tr')].map(row =>
+        [...row.children].map(cell => inline(cell))
+      );
+      rows.forEach((row, i) => {
+        lines.push('| ' + row.join(' | ') + ' |');
+        if (i === 0) lines.push('| ' + row.map(() => '---').join(' | ') + ' |');
+      });
+    } else if (tag === 'blockquote') lines.push('> ' + inline(el));
+    else if (tag === 'hr') lines.push('---');
+    else lines.push(inline(el));
+  });
+  return {
+    title: doc.querySelector('meta[name="manual-title"]')?.content || fname.replace(/\.html$/, ''),
+    upd: doc.querySelector('meta[name="manual-updated"]')?.content || '',
+    body: lines.join('\n')
+  };
+}
 
 // ----- 共用：升遷條件、歷程、任職天數 -----
 function promoOf(u) {
@@ -43,7 +90,7 @@ function tenureOf(u) {
   return d < 0 ? 0 : d;
 }
 
-// ----- 共用：Markdown 轉為區塊（手冊與公開頁共用）-----
+// ----- 共用：文件內容轉為區塊 -----
 function parseBlocks(body) {
   const out = []; let tbl = null;
   for (const raw of String(body).split('\n')) {
@@ -71,7 +118,7 @@ function parseBlocks(body) {
   }
   return out;
 }
-const FILE_HINT = '內容是 .md 檔案，無法直接雙擊 index.html 開啟。請改用 GitHub Pages，或在專案資料夾執行「python3 -m http.server」後開啟 http://localhost:8000';
+const FILE_HINT = '資料無法直接雙擊 index.html 開啟。請改用 GitHub Pages，或在專案資料夾執行「python3 -m http.server」後開啟 http://localhost:8000';
 const EMPTY_EMPLOYEE_FORM = () => ({
   profileId: '', employeeCode: '', name: '', rank: '', gender: '', hired: '',
   photo: '', promotionNote: '', active: true
@@ -240,14 +287,14 @@ const app = Vue.createApp({
         this.staffLoading = false;
       }
     },
-    // 載入 handbook/ 資料夾的 Markdown 章節
+    // 載入 handbook/ 資料夾的 HTML 章節
     async loadHandbook() {
       this.hb = 'loading'; this.hbErr = '';
       try {
         const opt = { cache: 'no-cache' };
         const list = await (await fetchOk('handbook/index.json', opt)).json();
         const texts = await Promise.all(list.map(f => fetchOk('handbook/' + encodeURIComponent(f), opt).then(r => r.text())));
-        this.chapters = texts.map((t, i) => parseMd(t, list[i]));
+        this.chapters = texts.map((t, i) => parseHandbookHtml(t, list[i]));
         this.cur = 0; this.hb = 'ok';
       } catch (e) {
         this.hb = 'err';
