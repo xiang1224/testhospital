@@ -1,15 +1,11 @@
 // ============================================================
-//  資料檔：員工名單、首頁部門與公告
+//  資料檔：醫護局職級、首頁部門與公告
 //  員工手冊已改為 Markdown：請到 handbook/ 資料夾編輯 .md 檔（說明見 handbook/README.md）
 // ============================================================
 
-// 密碼不直接寫明碼，而是 SHA-256 雜湊，算法：sha256( 員工編號大寫 + ":" + 密碼 )
-// 產生新帳號雜湊：終端機執行  printf 'MB003:密碼' | sha256sum
 // ---------- 職位（由低到高）----------
 window.RANKS = ["救護員", "住院醫師", "主治醫師", "資深主治醫師", "主任", "副院長", "院長"];
 
-// ---------- 高層（可看「員工總覽」頁）----------
-window.MANAGER_RANKS = ["院長", "副院長", "主任"];
 
 // ---------- 升遷條件：依「目標職位」填寫（內容取自員工手冊「職位說明及升職條件」） ----------
 // 員工資料裡的 promoDone 填「已達成」的條件 id，個人資料頁就會自動打勾
@@ -100,149 +96,7 @@ window.OUTFITS = [
 // ---------- 歷程紀錄的類型與圖示 ----------
 window.EVENT_ICONS = { "錄取": "🎉", "升遷": "⬆️", "證照": "🎓", "嘉獎": "🏅", "警告": "⚠️", "其他": "📌" };
 
-// ---------- 員工名單 ----------
-// 密碼雜湊：sha256( 員工編號大寫 + ":" + 密碼 )，產生方式：printf 'MB003:密碼' | sha256sum
-// 「錄取」與「證照」會自動出現在歷程紀錄；history 只需要填 升遷／嘉獎／警告／其他
-window.USERS = [
-  {
-    id: "MB001", hash: "431b3e2a8a634ec0bc220e7907f67ed977d030414cd46dd8a97183572fc4cb9c",
-    name: "凱文諾瓦克", rank: "院長",
-    gender: "男",   // 角色性別：男 / 女（決定「我的制服」預設顯示男款或女款）
-    hired: "2025-12-31",
-    photo: "",
-    certs: [
-      { name: "空勤執照", date: "2026-01-10", note: "直升機駕駛資格", icon: "🚁" },
-      { name: "高級心臟救命術 ACLS", date: "2026-01-15", icon: "🫀" },
-      { name: "手術執刀資格", date: "2026-01-20", note: "可獨立進行手術", icon: "🩺" }
-    ],
-    promoDone: [],
-    promoNote: "",
-    history: [
-      { date: "2026-01-02", type: "升遷", text: "升任副院長" },
-      { date: "2026-01-05", type: "升遷", text: "升任院長" }
-    ]
-  },
-  {
-    id: "MB002", hash: "8ebaf13bf2b33d4788c210e9e95b4c36a5cc1b744beae6993e6e814b7b41e134",
-    name: "陳小安", rank: "主治醫師",
-    gender: "女",
-    hired: "2026-01-12",
-    photo: "",
-    certs: [
-      { name: "基礎救命術 BLS", date: "2026-01-13", icon: "❤️" },
-      { name: "救護車駕駛資格", date: "2026-01-14", icon: "🚑" }
-    ],
-    promoDone: ["hours"],
-    promoNote: "特殊手術（氣血胸、臟器穿刺）建議多跟資深醫師實作。",
-    history: [
-      { date: "2026-01-20", type: "升遷", text: "救護員 → 住院醫師" },
-      { date: "2026-02-01", type: "嘉獎", text: "出勤表現優異，獲院長口頭嘉獎" },
-      { date: "2026-02-15", type: "升遷", text: "住院醫師 → 主治醫師" }
-    ]
-  },
-  {
-    id: "MB003", hash: "5ec304644ea4cede7753234ae38aa64bea383164f9e3fe195932ff7f35b5593f",
-    name: "張景睿", rank: "副院長",
-    gender: "男",
-    hired: "2025-12-31",
-    photo: "",
-    certs: [
-      { name: "空勤執照", date: "2026-01-08", note: "直升機駕駛資格", icon: "🚁" },
-      { name: "高級心臟救命術 ACLS", date: "2026-01-12", icon: "🫀" },
-      { name: "手術執刀資格", date: "2026-01-18", note: "可獨立進行手術", icon: "🩺" }
-    ],
-    promoDone: [],
-    promoNote: "",
-    history: [
-      { date: "2026-01-06", type: "升遷", text: "由院長指派，升任副院長" },
-      { date: "2026-02-10", type: "其他", text: "負責督導全體醫護人員考核" }
-    ]
-  },
-  {
-    id: "MB004", hash: "21fcb9e975d9dbded86a246ca3319d86d26ba152be957470ac6937d8e2d18efe",
-    name: "周沐辰", rank: "資深主治醫師",
-    gender: "男",
-    hired: "2026-01-03",
-    photo: "",
-    certs: [
-      { name: "基礎救命術 BLS", date: "2026-01-05", icon: "❤️" },
-      { name: "救護車駕駛資格", date: "2026-01-06", icon: "🚑" },
-      { name: "手術執刀資格", date: "2026-02-10", note: "可獨立進行手術", icon: "🩺" }
-    ],
-    promoDone: ["stable", "lead"],
-    promoNote: "已通過日常觀察，待院長及副院長討論遴選。",
-    history: [
-      { date: "2026-01-15", type: "升遷", text: "救護員 → 住院醫師" },
-      { date: "2026-02-01", type: "升遷", text: "住院醫師 → 主治醫師" },
-      { date: "2026-03-01", type: "升遷", text: "主治醫師 → 資深主治醫師" },
-      { date: "2026-03-15", type: "嘉獎", text: "協助調整排班制度，獲副院長嘉獎" }
-    ]
-  },
-  {
-    id: "MB005", hash: "73fae6cce2b98ab3ec3c79b719dd3c343fe24c21a6baadea0ec8d4441cbf306c",
-    name: "吳雅婷", rank: "主治醫師",
-    gender: "女",
-    hired: "2026-01-05",
-    photo: "",
-    certs: [
-      { name: "基礎救命術 BLS", date: "2026-01-06", icon: "❤️" },
-      { name: "救護車駕駛資格", date: "2026-01-07", icon: "🚑" },
-      { name: "空勤執照", date: "2026-02-20", note: "直升機駕駛資格", icon: "🚁" }
-    ],
-    promoDone: ["hours"],
-    promoNote: "空勤執照可折抵上班時數；特殊手術（氣血胸、臟器穿刺）能力還需再累積。",
-    history: [
-      { date: "2026-01-18", type: "升遷", text: "救護員 → 住院醫師" },
-      { date: "2026-02-14", type: "升遷", text: "住院醫師 → 主治醫師" },
-      { date: "2026-02-28", type: "嘉獎", text: "大量傷患事件現場調度表現優異" }
-    ]
-  },
-  {
-    id: "MB006", hash: "70c09706c275fea57c43151993fae92a38656ba59d6e442fde12633a098d74f9",
-    name: "蔡宗翰", rank: "住院醫師",
-    gender: "男",
-    hired: "2026-01-20",
-    photo: "",
-    certs: [
-      { name: "基礎救命術 BLS", date: "2026-01-21", icon: "❤️" },
-      { name: "救護車駕駛資格", date: "2026-01-22", icon: "🚑" }
-    ],
-    promoDone: ["stable"],
-    promoNote: "",
-    history: [
-      { date: "2026-02-05", type: "升遷", text: "救護員 → 住院醫師" },
-      { date: "2026-02-20", type: "其他", text: "擔任新進人員訓練官" }
-    ]
-  },
-  {
-    id: "MB007", hash: "4c33631f89484ba4961263532ff98233d3b906944512c1ae89031057ae67aaf0",
-    name: "許佳穎", rank: "救護員",
-    gender: "女",
-    hired: "2026-03-02",
-    photo: "",
-    certs: [
-      { name: "基礎救命術 BLS", date: "2026-03-03", icon: "❤️" }
-    ],
-    promoDone: ["stable"],
-    promoNote: "",
-    history: [
-      { date: "2026-03-10", type: "嘉獎", text: "積極學習，主動協助整理醫療器材" }
-    ]
-  },
-  {
-    id: "MB008", hash: "6c18ba8a4c36a9b4cad0c043a0b9e13dd8e90f2cfc699f0e0efa451da78cdc94",
-    name: "鄭子豪", rank: "救護員",
-    gender: "男",
-    hired: "2026-03-09",
-    photo: "",
-    certs: [],
-    promoDone: [],
-    promoNote: "先把基礎縫合與止血流程練熟。",
-    history: [
-      { date: "2026-03-12", type: "警告", text: "出勤時未回報無線電狀態，口頭警告一次" }
-    ]
-  }
-];
+
 
 // 招募應徵表單（Google 表單）
 window.JOIN_URL = "https://docs.google.com/forms/d/e/1FAIpQLSePYkFm9gZYrxJL3xX9u2oda2bChwkp9vbJXpzsowY4toR15g/viewform?usp=dialog";

@@ -20,6 +20,8 @@
    </template>
    <template v-if="user">
     <a href="#portal" :class="{cur:page==='portal'}">👮 員工專區</a>
+    <a href="#profile" :class="{cur:page==='profile'&&!viewUser}">👤 個人資料</a>
+    <a v-if="isManager" href="#staff" :class="{cur:page==='staff'||(page==='profile'&&viewUser)}">👥 員工總覽</a>
     <span class="hide who">{{user.rank}}｜{{user.name}}</span>
     <button @click="logout">登出</button>
    </template>
@@ -72,7 +74,7 @@
    <label for="pd-pw">密碼</label><input id="pd-pw" v-model="f.pw" type="password" autocomplete="current-password" @keyup.enter="login">
    <div class="pd-error" role="alert">{{err}}</div>
    <button class="btn pd-submit" :disabled="busy" @click="login">{{busy?'登入中…':'登入'}}</button>
-   <div class="hint">測試帳號（編號 / 密碼）<br>PD001 / admin123（總警監）<br>PD002 / 1234（一級警員）</div>
+   <div class="hint">請使用 Supabase Auth 中已建立並綁定員工資料的員工帳號登入；如無法登入，請聯絡警局管理員。</div>
   </div>
  </div></main>
 
@@ -81,16 +83,101 @@
    <div class="eyebrow">POLICE DEPARTMENT</div>
    <h1>歡迎，{{user.name}}</h1>
    <p>員工編號：{{user.id}}　｜　職級：{{user.rank}}</p>
-   <p class="mut">警局員工專區已開放登入，內部內容將陸續新增。</p>
-   <button class="btn" @click="logout">登出</button>
+   <p class="mut">員工資料與權限由 Supabase 管理；目前登入職級{{canManageStaff?'可編輯警局員工資料':isManager?'可檢視全體員工資料':'僅可檢視自己的資料'}}。</p>
+   <div class="pd-actions"><a class="btn" href="#profile">查看個人資料</a><a v-if="isManager" class="btn" href="#staff">員工總覽</a></div>
   </article>
  </div></main>
+ <main v-else-if="page==='profile' && user" key="profile"><div class="wrap pd-page">
+  <div class="back" v-if="viewUser"><button class="btn sm" @click="goStaff">← 返回員工總覽</button><span class="mut">高層檢視模式</span></div>
+  <div class="bar"><h1>{{pu.name}}</h1><button v-if="canManageStaff" class="btn sm" @click="editStaff(pu.id)">✏️ 編輯員工資料</button></div>
+  <section class="card pd-profile">
+   <div class="badge">{{pu.rank}}</div>
+   <div class="pd-profile-grid">
+    <div><small>員工編號</small><b>{{pu.id}}</b></div><div><small>性別</small><b>{{pu.gender||'—'}}</b></div>
+    <div><small>錄取日期</small><b>{{pu.hired||'—'}}</b></div><div><small>已任職</small><b>{{tenure}} 天</b></div>
+   </div>
+   <p v-if="pu.promotionNote" class="promo-note">{{pu.promotionNote}}</p>
+  </section>
+  <section class="card pd-list">
+   <div class="bar"><h2>🎓 證照與資格</h2><span class="mut">{{pu.certs.length}} 項</span></div>
+   <div class="pd-record" v-for="cert in pu.certs" :key="cert.dbId"><b>{{cert.icon||'📜'}} {{cert.name}}</b><small>{{cert.date||'未設定日期'}}<span v-if="cert.note">｜{{cert.note}}</span></small></div>
+   <p v-if="!pu.certs.length" class="mut">目前沒有證照紀錄。</p>
+  </section>
+  <section class="card pd-list">
+   <div class="bar"><h2>🕘 歷程紀錄</h2><span class="mut">{{pu.history.length}} 筆</span></div>
+   <div class="pd-record" v-for="entry in pu.history" :key="entry.dbId"><b>{{entry.type}}｜{{entry.text}}</b><small>{{entry.date}}</small></div>
+   <p v-if="!pu.history.length" class="mut">目前沒有歷程紀錄。</p>
+  </section>
+  <section class="card pd-list" v-if="profilePromotionItems.length">
+   <div class="bar"><h2>🎯 下一階升遷條件</h2><span class="mut">{{nextRank.rank_name}}</span></div>
+   <div class="pd-record" v-for="item in profilePromotionItems" :key="item.criterion_key"><b>{{item.completed?'✅':'⬜'}} {{item.description}}</b></div>
+  </section>
+ </div></main>
+ <main v-else-if="page==='staff' && isManager" key="staff"><div class="wrap pd-page">
+  <div class="bar pd-staff-head"><div><h1>👥 警局員工總覽</h1><p class="mut">依警局職級權限查看與編輯員工資料</p></div><button v-if="canManageStaff" class="btn sm" @click="newStaff">＋ 新增員工</button></div>
+  <div class="pd-stats"><div class="card"><b>{{staffRecords.length}}</b><small>員工總數</small></div><div class="card"><b>{{rankCounts.length}}</b><small>職級數</small></div></div>
+  <div class="pd-filters"><input v-model="sq" placeholder="搜尋姓名或員工編號…"><select v-model="rankFilter"><option value="">全部職級</option><option v-for="r in employeeRanks" :key="r.rank_name" :value="r.rank_name">{{r.rank_name}}</option></select><select v-model="sortBy"><option value="rank">職級高到低</option><option value="hired">錄取日期</option><option value="tenure">任職天數</option><option value="name">姓名</option></select></div>
+  <div class="pd-staff-grid">
+   <article class="card pd-staff-card" v-for="employee in staffList" :key="employee.profileId" @click="openStaff(employee.id)">
+    <div class="bar"><div><h2>{{employee.name}}</h2><span class="badge">{{employee.rank}}</span></div><small>{{employee.id}}</small></div>
+    <p>錄取日期：{{employee.hired||'—'}}　｜　證照：{{employee.certs.length}} 項</p>
+    <p v-if="!employee.active" class="pd-inactive">帳號已停用</p>
+    <button v-if="canManageStaff" class="btn sm" @click.stop="editStaff(employee.id)">✏️ 編輯資料</button>
+   </article>
+  </div>
+  <p v-if="!staffList.length" class="mut">找不到符合的員工。</p>
+ </div></main>
+ <main v-else-if="page==='staff-edit' && canManageStaff" key="staff-edit"><div class="wrap pd-page pd-editor">
+  <div class="bar pd-staff-head"><div><h1>{{editForm.profileId?'編輯員工資料':'新增員工資料'}}</h1><p class="mut">資料儲存於 Supabase，權限由資料庫 RLS 驗證。</p></div><button class="btn sm gray" @click="cancelEdit">返回</button></div>
+  <div class="pd-alert error" v-if="editErr" role="alert">{{editErr}}</div><div class="pd-alert success" v-if="editNotice" role="status">{{editNotice}}</div>
+  <section class="card pd-edit-card">
+   <h2>基本資料</h2>
+   <div class="pd-edit-grid">
+    <label>員工編號<input v-model.trim="editForm.employeeCode" :disabled="!!editForm.profileId" required placeholder="例如 PD001"></label>
+    <label>姓名<input v-model.trim="editForm.name" required></label>
+    <label>職級<select v-model="editForm.rank" required><option v-for="rank in employeeRanks" :key="rank.rank_name" :value="rank.rank_name">{{rank.rank_name}}</option></select></label>
+    <label>性別<select v-model="editForm.gender"><option value="">未設定</option><option value="男">男</option><option value="女">女</option></select></label>
+    <label>錄取日期<input v-model="editForm.hired" type="date"></label><label>照片網址<input v-model.trim="editForm.photo" type="url" placeholder="https://..."></label>
+   </div>
+   <label class="pd-edit-wide">升遷備註<textarea v-model="editForm.promotionNote" rows="3"></textarea></label>
+   <label class="pd-active"><input v-model="editForm.active" type="checkbox" :disabled="editForm.profileId===user.profileId"> 帳號啟用</label>
+   <div class="pd-actions"><button class="btn" :disabled="editBusy||!editForm.employeeCode||!editForm.name||!editForm.rank" @click="saveEmployee">{{editBusy?'儲存中…':'儲存基本資料'}}</button></div>
+   <p class="hint" v-if="!editForm.profileId&&editForm.employeeCode">建立後請在 Supabase Auth 建立登入帳號：<code>{{loginEmail(editForm.employeeCode)}}</code>，再將 Auth user ID 綁定員工資料。</p>
+  </section>
+  <template v-if="editTarget">
+   <section class="card pd-edit-card">
+    <div class="bar"><h2>🎓 證照與資格</h2><span class="mut">{{editTarget.certs.length}} 項</span></div>
+    <div class="pd-record" v-for="cert in editTarget.certs" :key="cert.dbId"><div><b>{{cert.icon||'📜'}} {{cert.name}}</b><small>{{cert.date||'未設定日期'}}<span v-if="cert.note">｜{{cert.note}}</span></small></div><span class="pd-record-actions"><button class="btn sm gray" @click="editCertificate(cert)">編輯</button><button class="btn sm red" :disabled="editBusy" @click="deleteCertificate(cert)">刪除</button></span></div>
+    <form class="pd-edit-form" @submit.prevent="saveCertificate"><h3>{{editingCertId?'編輯證照':'新增證照'}}</h3>
+     <div class="pd-edit-grid"><label>名稱<input v-model.trim="certDraft.name" required></label><label>取得日期<input v-model="certDraft.date" type="date"></label><label>圖示<input v-model.trim="certDraft.icon" maxlength="8" placeholder="📜"></label><label>備註<input v-model.trim="certDraft.note"></label></div>
+     <div class="pd-actions"><button class="btn sm" :disabled="editBusy||!certDraft.name">{{editingCertId?'更新證照':'新增證照'}}</button><button v-if="editingCertId" class="btn sm gray" type="button" @click="resetCertificateDraft">取消</button></div>
+    </form>
+   </section>
+   <section class="card pd-edit-card">
+    <div class="bar"><h2>🕘 歷程紀錄</h2><span class="mut">{{editTarget.history.length}} 筆</span></div>
+    <div class="pd-record" v-for="entry in editTarget.history" :key="entry.dbId"><div><b>{{entry.type}}｜{{entry.text}}</b><small>{{entry.date}}</small></div><span class="pd-record-actions"><button class="btn sm gray" @click="editHistory(entry)">編輯</button><button class="btn sm red" :disabled="editBusy" @click="deleteHistory(entry)">刪除</button></span></div>
+    <form class="pd-edit-form" @submit.prevent="saveHistory"><h3>{{editingHistoryId?'編輯歷程':'新增歷程'}}</h3>
+     <div class="pd-edit-grid"><label>日期<input v-model="historyDraft.date" type="date" required></label><label>類型<input v-model.trim="historyDraft.type" required placeholder="升遷／嘉獎／警告／其他"></label><label class="pd-edit-span">內容<input v-model.trim="historyDraft.text" required></label></div>
+     <div class="pd-actions"><button class="btn sm" :disabled="editBusy||!historyDraft.date||!historyDraft.text">{{editingHistoryId?'更新歷程':'新增歷程'}}</button><button v-if="editingHistoryId" class="btn sm gray" type="button" @click="resetHistoryDraft">取消</button></div>
+    </form>
+   </section>
+   <section class="card pd-edit-card">
+    <div class="bar"><h2>🎯 下一階升遷條件</h2><span class="mut" v-if="editPromoItems.length">{{editPromoItems[0].target_rank}}</span></div>
+    <label class="pd-promo" v-for="item in editPromoItems" :key="item.criterion_key"><input type="checkbox" :checked="item.completed" :disabled="editBusy" @change="togglePromotion(item)"><span>{{item.description}}</span></label>
+    <p v-if="!editPromoItems.length" class="mut">此職級尚未設定升遷條件。</p>
+   </section>
+  </template>
+ </div></main>
+ <main v-else-if="page==='staff' && user" key="noaccess"><div class="wrap"><div class="card pd-login"><p>此員工職級沒有查看全體員工資料的權限。</p><a class="btn" href="#portal">回到員工專區</a></div></div></main>
  <main v-else key="deny"><div class="wrap"><div class="card pd-login"><p>請先登入警局員工帳號。</p><a class="btn" href="#login">前往登入</a></div></div></main>
  </transition>
 
  <footer>© INIZIO ROLEPLAY ｜ INIZIO 警局<br><a href="../" style="text-decoration:underline">← 返回 INIZIO 城市官網</a><br>本站為角色扮演（RP）用途，內容均為虛構</footer>
 </div>
 <script src="https://cdn.jsdelivr.net/npm/vue@3.4.21/dist/vue.global.prod.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="../js/supabase-config.js"></script>
+<script src="../js/staff-data.js"></script>
 <script src="js/police.js"></script>
 </body>
 </html>

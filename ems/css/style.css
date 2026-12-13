@@ -243,6 +243,41 @@ nav .who{font-size:13px;opacity:.75;padding:0 6px}
 .st-meta{display:grid;grid-template-columns:1fr 1fr;gap:8px 12px;margin-top:14px;font-size:14px}
 .st-meta small{display:block;color:var(--mut);font-size:12px}
 .flag{margin-top:12px;padding:6px 10px;border-radius:8px;background:rgba(168,66,60,.12);color:var(--red);font-size:13px;font-weight:600}
+.staff-edit-btn{margin-top:12px}
+.profile-actions{display:flex;justify-content:flex-end;margin-bottom:10px}
+.staff-edit{max-width:980px;padding:24px 18px 10px}
+.staff-edit .st-head{align-items:flex-start}
+.staff-edit .st-head h1{margin:0;font-size:26px}
+.staff-edit .st-head p{margin:4px 0 0}
+.edit-card{padding:20px;margin:12px 0}
+.edit-card h2{margin:0;font-size:20px}
+.edit-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;margin:12px 0}
+.edit-grid label,.edit-wide{display:block;font-size:14px;font-weight:600}
+.edit-grid input,.edit-grid select,.edit-wide textarea{display:block;width:100%;margin-top:5px;padding:9px 10px;border:1px solid var(--bd);border-radius:8px;background:var(--bg);color:var(--tx);font:inherit}
+.edit-grid input:focus,.edit-grid select:focus,.edit-wide textarea:focus{outline:0;border-color:var(--pri);box-shadow:0 0 0 3px rgba(127,127,127,.2)}
+.edit-wide textarea{resize:vertical}
+.edit-active{display:flex;align-items:center;gap:8px;margin-top:12px;font-size:14px}
+.edit-active input,.edit-promo input{width:18px;height:18px;accent-color:var(--pri)}
+.edit-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.edit-alert{padding:10px 12px;border-radius:8px;margin:8px 0}
+.edit-alert.error{color:var(--red);background:rgba(168,66,60,.12)}
+.edit-alert.success{color:var(--tx);background:rgba(127,127,127,.14)}
+.edit-record{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--bd)}
+.edit-record>div{min-width:0}.edit-record small{display:block;color:var(--mut)}
+.record-actions{display:flex;gap:6px;flex:none}
+.edit-form-row{border-top:1px solid var(--bd);margin-top:18px;padding-top:14px}
+.edit-form-row h3{margin:0;font-size:17px}
+.edit-span{grid-column:1/-1}
+.edit-promo{display:flex;align-items:flex-start;gap:10px;padding:10px 0;border-bottom:1px solid var(--bd)}
+.edit-promo input{flex:none;margin-top:4px}
+.edit-promo span{line-height:1.55}
+.edit-card .mut{font-size:14px}
+@media(max-width:600px){
+ .edit-card{padding:16px}
+ .edit-record{align-items:flex-start;flex-direction:column}
+ .record-actions{align-self:flex-end}
+ .staff-edit .st-head{align-items:flex-start}
+}
 
 /* 公開頁面（市民須知／價目表）與首頁服務卡 */
 .pubpage{max-width:860px;padding:26px 18px 10px}

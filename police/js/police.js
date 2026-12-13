@@ -1,6 +1,3 @@
-// ============================================================
-//  INIZIO 警局官網（基本骨架）：內容都是範例，請依實際情況修改
-// ============================================================
 const DEPTS = [
   { icon: "🚔", name: "巡邏隊", desc: "（範例）負責市區日常巡邏與治安維護。" },
   { icon: "🕵️", name: "刑事組", desc: "（範例）負責案件偵辦與證據蒐集。" },
@@ -9,104 +6,338 @@ const DEPTS = [
 const NEWS = [
   { d: "2026-12-13", t: "警局官方網站籌備中，內容將陸續開放", hot: true }
 ];
-const JOIN_URL = "";   // 警局招募表單網址，填入後「加入我們」按鈕就會啟用
-const USERS = [
-  { id: "PD001", hash: "e7f19a1e3c01fc09205cb83f0fb738bb6e6e610035f19254e65d70b8f790088f", name: "警局測試帳號", rank: "總警監 Chief of Police" },
-  { id: "PD002", hash: "03ec9b915725da8dfa0d40cb2f9f405c01359f9db61d62624dc567c1c5123b7d", name: "警員測試帳號", rank: "一級警員 Police Officer I" }
-];
-const USER_KEY = "pd_user";
-const store = {
-  get() { try { return localStorage.getItem(USER_KEY); } catch (e) { return null; } },
-  set(id) {
-    try {
-      if (id) localStorage.setItem(USER_KEY, id);
-      else localStorage.removeItem(USER_KEY);
-    } catch (e) {}
-  }
-};
-
-async function sha256(value) {
-  const bytes = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value));
-  return [...new Uint8Array(bytes)].map(b => b.toString(16).padStart(2, "0")).join("");
-}
-const publicUser = user => {
-  const { hash, ...details } = user;
-  return details;
-};
+const JOIN_URL = "";
+const EMPTY_EMPLOYEE_FORM = () => ({
+  profileId: "", employeeCode: "", name: "", rank: "", gender: "", hired: "",
+  photo: "", promotionNote: "", active: true
+});
 
 const app = Vue.createApp({
   data() {
     return {
-      depts: DEPTS, news: NEWS, joinUrl: JOIN_URL, page: "home", user: null,
-      f: { id: "", pw: "" }, err: "", busy: false, shake: false, scrolled: false, prog: 0
+      depts: DEPTS, news: NEWS, joinUrl: JOIN_URL, page: "home", user: null, viewUser: null,
+      f: { id: "", pw: "" }, err: "", busy: false, shake: false, scrolled: false, prog: 0,
+      staffRecords: [], employeeRanks: [], promotionCriteria: [], promotionProgress: [],
+      sq: "", rankFilter: "", sortBy: "rank",
+      editForm: EMPTY_EMPLOYEE_FORM(), certDraft: { name: "", date: "", note: "", icon: "" },
+      historyDraft: { date: "", type: "升遷", text: "" },
+      editingCertId: "", editingHistoryId: "", editBusy: false, editErr: "", editNotice: ""
     };
+  },
+  computed: {
+    isManager() { return !!this.user && this.user.canViewAllStaff; },
+    canManageStaff() { return !!this.user && this.user.canManageStaffData; },
+    pu() { return this.viewUser || this.user; },
+    tenure() {
+      if (!this.pu || !this.pu.hired) return "—";
+      const days = Math.floor((Date.now() - new Date(this.pu.hired + "T00:00:00")) / 864e5);
+      return Math.max(days, 0);
+    },
+    editTarget() {
+      return this.staffRecords.find(employee => employee.profileId === this.editForm.profileId) || null;
+    },
+    nextRank() {
+      if (!this.pu) return null;
+      const index = this.employeeRanks.findIndex(rank => rank.rank_name === this.pu.rank);
+      return index >= 0 ? this.employeeRanks[index + 1] || null : null;
+    },
+    profilePromotionItems() {
+      if (!this.pu || !this.nextRank) return [];
+      return this.promotionCriteria.filter(item => item.target_rank === this.nextRank.rank_name)
+        .map(item => ({
+          ...item,
+          completed: this.promotionProgress.some(progress =>
+            progress.staff_profile_id === this.pu.profileId &&
+            progress.target_rank === item.target_rank &&
+            progress.criterion_key === item.criterion_key &&
+            progress.completed
+          )
+        }));
+    },
+    editPromoItems() {
+      if (!this.editForm.profileId) return [];
+      const index = this.employeeRanks.findIndex(rank => rank.rank_name === this.editForm.rank);
+      const next = index >= 0 ? this.employeeRanks[index + 1] : null;
+      if (!next) return [];
+      return this.promotionCriteria.filter(item => item.target_rank === next.rank_name)
+        .map(item => ({
+          ...item,
+          completed: this.promotionProgress.some(progress =>
+            progress.staff_profile_id === this.editForm.profileId &&
+            progress.target_rank === item.target_rank &&
+            progress.criterion_key === item.criterion_key &&
+            progress.completed
+          )
+        }));
+    },
+    staffList() {
+      const key = this.sq.trim().toLowerCase();
+      const rankIndex = employee => this.employeeRanks.findIndex(rank => rank.rank_name === employee.rank);
+      return this.staffRecords
+        .filter(employee =>
+          (!this.rankFilter || employee.rank === this.rankFilter) &&
+          (!key || (employee.name + employee.id).toLowerCase().includes(key))
+        )
+        .slice()
+        .sort((a, b) => {
+          if (this.sortBy === "name") return a.name.localeCompare(b.name, "zh-Hant");
+          if (this.sortBy === "hired") return String(a.hired || "9999").localeCompare(String(b.hired || "9999"));
+          if (this.sortBy === "tenure") return String(a.hired || "9999").localeCompare(String(b.hired || "9999"));
+          return rankIndex(b) - rankIndex(a) || a.id.localeCompare(b.id);
+        });
+    },
+    rankCounts() {
+      return this.employeeRanks.slice().reverse()
+        .map(rank => ({ name: rank.rank_name, count: this.staffRecords.filter(employee => employee.rank === rank.rank_name).length }))
+        .filter(rank => rank.count);
+    }
   },
   methods: {
     route() {
       const requested = location.hash.slice(1);
-      if (requested === "login" && this.user) {
+      const allowed = ["login", "portal", "profile", "staff", "staff-edit"];
+      this.page = allowed.includes(requested) ? requested : "home";
+      if (this.page === "login" && this.user) {
         location.hash = "portal";
         return;
       }
-      if (requested === "portal" && !this.user) {
+      if (["portal", "profile", "staff", "staff-edit"].includes(this.page) && !this.user) {
         location.hash = "login";
         return;
       }
-      this.page = requested === "login" || requested === "portal" ? requested : "home";
+      if (this.page === "staff-edit" && !this.canManageStaff) {
+        location.hash = this.isManager ? "staff" : "portal";
+        return;
+      }
+      if (this.page !== "profile") this.viewUser = null;
       window.scrollTo(0, 0);
     },
-    async login() {
-      this.busy = true;
-      this.err = "";
+    goStaff() { location.hash = "staff"; },
+    resetCertificateDraft() {
+      this.certDraft = { name: "", date: "", note: "", icon: "" };
+      this.editingCertId = "";
+    },
+    resetHistoryDraft() {
+      this.historyDraft = { date: "", type: "升遷", text: "" };
+      this.editingHistoryId = "";
+    },
+    async loadStaffData() {
+      const data = await window.staffData.loadUnit("police");
+      this.user = data.user;
+      this.staffRecords = data.employees;
+      this.employeeRanks = data.ranks;
+      this.promotionCriteria = data.criteria;
+      this.promotionProgress = data.progress;
+    },
+    loginEmail(employeeCode) { return window.staffData.loginEmail(employeeCode); },
+    openStaff(employeeCode) {
+      const employee = this.staffRecords.find(item => item.id === employeeCode);
+      if (!employee || !this.isManager) return;
+      this.viewUser = employee;
+      location.hash = "profile";
+    },
+    editStaff(employeeCode) {
+      if (!this.canManageStaff) return;
+      const employee = this.staffRecords.find(item => item.id === employeeCode);
+      if (!employee) return;
+      this.editForm = {
+        profileId: employee.profileId, employeeCode: employee.id, name: employee.name,
+        rank: employee.rank, gender: employee.gender, hired: employee.hired,
+        photo: employee.photo, promotionNote: employee.promotionNote || "", active: employee.active
+      };
+      this.resetChildDrafts();
+      location.hash = "staff-edit";
+    },
+    newStaff() {
+      if (!this.canManageStaff) return;
+      this.editForm = { ...EMPTY_EMPLOYEE_FORM(), rank: this.employeeRanks[0] && this.employeeRanks[0].rank_name };
+      this.resetChildDrafts();
+      location.hash = "staff-edit";
+    },
+    resetChildDrafts() {
+      this.certDraft = { name: "", date: "", note: "", icon: "" };
+      this.historyDraft = { date: "", type: "升遷", text: "" };
+      this.editingCertId = "";
+      this.editingHistoryId = "";
+      this.editErr = "";
+      this.editNotice = "";
+    },
+    async saveEmployee() {
+      if (!this.canManageStaff) return;
+      this.editBusy = true; this.editErr = ""; this.editNotice = "";
       try {
-        const id = this.f.id.trim().toUpperCase();
-        const hash = await sha256(id + ":" + this.f.pw);
-        const user = USERS.find(candidate => candidate.id === id && candidate.hash === hash);
-        if (!user) {
-          this.err = "員工編號或密碼錯誤";
-          this.shake = true;
-          setTimeout(() => { this.shake = false; }, 500);
-        } else {
-          this.user = publicUser(user);
-          store.set(user.id);
-          this.f = { id: "", pw: "" };
-          location.hash = "portal";
+        const saved = await window.staffData.saveProfile("police", this.editForm.profileId, this.editForm);
+        this.editForm.profileId = saved.id;
+        this.editForm.employeeCode = saved.employee_code;
+        await this.loadStaffData();
+        if (!this.canManageStaff) {
+          this.cancelEdit();
+          return;
         }
+        this.editNotice = "員工基本資料已儲存";
       } catch (e) {
-        this.err = "此環境不支援加密功能，請使用 https 或 localhost 開啟";
+        this.editErr = "儲存員工資料失敗：" + e.message;
+      } finally {
+        this.editBusy = false;
+      }
+    },
+    editCertificate(cert) {
+      this.certDraft = { name: cert.name, date: cert.date || "", note: cert.note || "", icon: cert.icon || "" };
+      this.editingCertId = cert.dbId; this.editErr = ""; this.editNotice = "";
+    },
+    async saveCertificate() {
+      if (!this.canManageStaff || !this.editTarget) return;
+      this.editBusy = true; this.editErr = ""; this.editNotice = "";
+      try {
+        await window.staffData.saveCertification(this.editTarget.profileId, this.certDraft, this.editingCertId);
+        await this.loadStaffData();
+        this.certDraft = { name: "", date: "", note: "", icon: "" }; this.editingCertId = "";
+        this.editNotice = "證照資料已儲存";
+      } catch (e) {
+        this.editErr = "儲存證照失敗：" + e.message;
+      } finally {
+        this.editBusy = false;
+      }
+    },
+    async deleteCertificate(cert) {
+      if (!this.canManageStaff || !confirm("確定刪除此證照？")) return;
+      this.editBusy = true; this.editErr = "";
+      try {
+        await window.staffData.deleteCertification(cert.dbId);
+        await this.loadStaffData();
+        if (this.editingCertId === cert.dbId) this.editingCertId = "";
+        this.editNotice = "證照已刪除";
+      } catch (e) {
+        this.editErr = "刪除證照失敗：" + e.message;
+      } finally {
+        this.editBusy = false;
+      }
+    },
+    editHistory(entry) {
+      this.historyDraft = { date: entry.date, type: entry.type, text: entry.text };
+      this.editingHistoryId = entry.dbId; this.editErr = ""; this.editNotice = "";
+    },
+    async saveHistory() {
+      if (!this.canManageStaff || !this.editTarget) return;
+      this.editBusy = true; this.editErr = ""; this.editNotice = "";
+      try {
+        await window.staffData.saveHistory(this.editTarget.profileId, this.historyDraft, this.editingHistoryId);
+        await this.loadStaffData();
+        this.historyDraft = { date: "", type: "升遷", text: "" }; this.editingHistoryId = "";
+        this.editNotice = "歷程資料已儲存";
+      } catch (e) {
+        this.editErr = "儲存歷程失敗：" + e.message;
+      } finally {
+        this.editBusy = false;
+      }
+    },
+    async deleteHistory(entry) {
+      if (!this.canManageStaff || !confirm("確定刪除此歷程紀錄？")) return;
+      this.editBusy = true; this.editErr = "";
+      try {
+        await window.staffData.deleteHistory(entry.dbId);
+        await this.loadStaffData();
+        if (this.editingHistoryId === entry.dbId) this.editingHistoryId = "";
+        this.editNotice = "歷程已刪除";
+      } catch (e) {
+        this.editErr = "刪除歷程失敗：" + e.message;
+      } finally {
+        this.editBusy = false;
+      }
+    },
+    async togglePromotion(item) {
+      if (!this.canManageStaff || !this.editTarget) return;
+      this.editBusy = true; this.editErr = ""; this.editNotice = "";
+      try {
+        await window.staffData.savePromotionProgress(
+          this.editTarget.profileId, "police", item.target_rank, item.criterion_key, !item.completed
+        );
+        await this.loadStaffData();
+        this.editNotice = "升遷條件已更新";
+      } catch (e) {
+        this.editErr = "更新升遷條件失敗：" + e.message;
+      } finally {
+        this.editBusy = false;
+      }
+    },
+    cancelEdit() {
+      this.editErr = ""; this.editNotice = "";
+      location.hash = this.isManager ? "staff" : "portal";
+    },
+    async login() {
+      this.busy = true; this.err = "";
+      try {
+        await window.staffData.signIn(this.f.id.trim().toUpperCase(), this.f.pw);
+        await this.loadStaffData();
+        this.f = { id: "", pw: "" };
+        location.hash = "portal";
+      } catch (e) {
+        this.err = e.message || "員工編號或密碼錯誤";
+        this.shake = true;
+        setTimeout(() => { this.shake = false; }, 500);
+        try {
+          const { data, error } = await window.staffSupabase.auth.getSession();
+          if (error) throw error;
+          if (data.session && !this.user) {
+            const { error: signOutError } = await window.staffSupabase.auth.signOut();
+            if (signOutError) this.err += "；登出失敗：" + signOutError.message;
+          }
+        } catch (sessionError) {
+          this.err += "；確認登入狀態失敗：" + sessionError.message;
+        }
       } finally {
         this.busy = false;
       }
     },
-    logout() {
-      store.set(null);
-      this.page = "login";
-      this.user = null;
-      location.hash = "login";
+    async logout() {
+      try {
+        await window.staffData.signOut();
+        this.user = null; this.staffRecords = []; this.viewUser = null;
+        location.hash = "login";
+      } catch (e) {
+        this.err = "登出失敗：" + e.message;
+      }
     },
     onScroll() {
-      const y = window.scrollY, h = document.documentElement.scrollHeight - window.innerHeight;
-      this.scrolled = y > 60; this.prog = h > 0 ? Math.min(100, y / h * 100) : 0;
+      const y = window.scrollY, height = document.documentElement.scrollHeight - window.innerHeight;
+      this.scrolled = y > 60; this.prog = height > 0 ? Math.min(100, y / height * 100) : 0;
     }
   },
-  mounted() {
-    const saved = store.get();
-    const user = USERS.find(candidate => candidate.id === saved);
-    if (user) this.user = publicUser(user);
+  async mounted() {
     window.addEventListener("hashchange", this.route);
     window.addEventListener("scroll", this.onScroll, { passive: true });
+    try {
+      const session = await window.staffData.getSession();
+      if (session.session) {
+        try {
+          await this.loadStaffData();
+        } catch (e) {
+          this.err = e.message || "載入員工資料失敗";
+          try {
+            await window.staffData.signOut();
+          } catch (signOutError) {
+            this.err += "；登出失敗：" + signOutError.message;
+          }
+        }
+      }
+    } catch (e) {
+      this.err = "讀取登入狀態失敗：" + e.message;
+    }
     this.route();
     this.onScroll();
   }
 });
-const io = 'IntersectionObserver' in window
-  ? new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { threshold: 0.12 })
+
+const io = "IntersectionObserver" in window
+  ? new IntersectionObserver(entries => entries.forEach(entry => {
+    if (entry.isIntersecting) { entry.target.classList.add("in"); io.unobserve(entry.target); }
+  }), { threshold: 0.12 })
   : null;
-app.directive('reveal', {
-  mounted(el, b) {
-    el.classList.add('rv');
-    if (typeof b.value === 'number') el.style.setProperty('--d', b.value * 90 + 'ms');
-    io ? io.observe(el) : el.classList.add('in');
+app.directive("reveal", {
+  mounted(el, binding) {
+    el.classList.add("rv");
+    if (typeof binding.value === "number") el.style.setProperty("--d", binding.value * 90 + "ms");
+    io ? io.observe(el) : el.classList.add("in");
   }
 });
-app.mount('#app');
+app.mount("#app");

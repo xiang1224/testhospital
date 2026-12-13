@@ -64,7 +64,7 @@
    <label>密碼</label><input v-model="f.pw" type="password" @keyup.enter="login">
    <transition name="fade"><div class="err" :key="err">{{err}}</div></transition>
    <button class="btn" style="width:100%" :disabled="busy" @click="login">{{busy?'登入中…':'登入'}}</button>
-   <div class="hint">測試帳號（編號 / 密碼）<br>MB001 / admin123（院長）　MB003 / vice123（副院長）<br>MB002、MB004～MB008 / 1234（員工）</div>
+   <div class="hint">請使用 Supabase Auth 中已建立並綁定員工資料的員工帳號登入；如無法登入，請聯絡單位管理員。</div>
   </div>
  </div></main>
 
@@ -129,6 +129,7 @@
  </div></main>
  <main v-else-if="page==='profile' && user" key="profile"><div class="wrap profile">
   <div class="back" v-if="viewUser"><button class="btn sm" @click="go('staff')">← 返回員工總覽</button><span class="mut">高層檢視模式</span></div>
+  <div class="profile-actions" v-if="canManageStaff"><button class="btn sm" @click="editStaff(pu.id)">✏️ 編輯員工資料</button></div>
   <div class="card pf-card rise">
    <div class="pf-cover"><img src="img/logo-mark.png" alt=""></div>
    <div class="pf-head">
@@ -230,7 +231,7 @@
  </div></main>
 
  <main v-else-if="page==='staff' && isManager" key="staff"><div class="wrap staff">
-  <div class="bar st-head"><h1>👥 員工總覽</h1><span class="mut">僅高層可查看</span></div>
+  <div class="bar st-head"><h1>👥 員工總覽</h1><span class="mut">依職級權限查看與編輯</span><button v-if="canManageStaff" class="btn sm" @click="newStaff">＋ 新增員工</button></div>
   <div class="st-stats">
    <div class="stat"><b>{{staffAll.length}}</b><small>員工總數</small></div>
    <div class="stat"><b>{{avgTenure}}</b><small>平均任職天數</small></div>
@@ -258,11 +259,72 @@
      <div><small>升遷條件</small>{{s.top?'最高職位':(s.total?s.got+' / '+s.total:'—')}}</div>
     </div>
     <div class="flag" v-if="s.warnN">⚠️ 警告紀錄 {{s.warnN}} 筆</div>
+    <button v-if="canManageStaff" class="btn sm staff-edit-btn" @click.stop="editStaff(s.id)">✏️ 編輯資料</button>
    </div>
   </div>
   <p v-if="!staffList.length" class="mut">找不到符合的員工</p>
  </div></main>
- <main v-else-if="page==='staff' && user" key="noaccess"><div class="wrap"><div class="card login"><p>「員工總覽」僅限高層（院長、副院長、主任）查看。</p><a class="btn" href="#portal">回到員工手冊</a></div></div></main>
+ <main v-else-if="page==='staff-edit' && canManageStaff" key="staff-edit"><div class="wrap staff-edit">
+  <div class="bar st-head"><div><h1>{{editForm.profileId?'編輯員工資料':'新增員工資料'}}</h1><p class="mut">資料儲存於 Supabase，權限由資料庫 RLS 驗證。</p></div><button class="btn sm gray" @click="cancelEdit">返回</button></div>
+  <div class="edit-alert error" v-if="editErr" role="alert">{{editErr}}</div>
+  <div class="edit-alert success" v-if="editNotice" role="status">{{editNotice}}</div>
+  <section class="card edit-card">
+   <h2>基本資料</h2>
+   <div class="edit-grid">
+    <label>員工編號<input v-model.trim="editForm.employeeCode" :disabled="!!editForm.profileId" required placeholder="例如 MB009"></label>
+    <label>姓名<input v-model.trim="editForm.name" required></label>
+    <label>職級<select v-model="editForm.rank" required><option v-for="r in employeeRanks" :key="r.rank_name" :value="r.rank_name">{{r.rank_name}}</option></select></label>
+    <label>性別<select v-model="editForm.gender"><option value="">未設定</option><option value="男">男</option><option value="女">女</option></select></label>
+    <label>錄取日期<input v-model="editForm.hired" type="date"></label>
+    <label>照片網址<input v-model.trim="editForm.photo" type="url" placeholder="https://..."></label>
+   </div>
+   <label class="edit-wide">升遷備註<textarea v-model="editForm.promotionNote" rows="3"></textarea></label>
+   <label class="edit-active"><input v-model="editForm.active" type="checkbox" :disabled="editForm.profileId===user.profileId"> 帳號啟用</label>
+   <div class="edit-actions"><button class="btn" :disabled="editBusy || !editForm.employeeCode || !editForm.name || !editForm.rank" @click="saveEmployee">{{editBusy?'儲存中…':'儲存基本資料'}}</button></div>
+   <p class="hint" v-if="!editForm.profileId && editForm.employeeCode">建立後請在 Supabase Auth 建立登入帳號：<code>{{loginEmail(editForm.employeeCode)}}</code>，再將 Auth user ID 綁定員工資料。</p>
+  </section>
+  <template v-if="editTarget">
+   <section class="card edit-card">
+    <div class="bar"><h2>🎓 證照與資格</h2><span class="mut">{{editTarget.certs.length}} 項</span></div>
+    <div class="edit-record" v-for="c in editTarget.certs" :key="c.dbId">
+     <div><b>{{c.icon||'📜'}} {{c.name}}</b><small>{{c.date||'未設定日期'}}<span v-if="c.note">｜{{c.note}}</span></small></div>
+     <span class="record-actions"><button class="btn sm gray" @click="editCertificate(c)">編輯</button><button class="btn sm red" :disabled="editBusy" @click="deleteCertificate(c)">刪除</button></span>
+    </div>
+    <form class="edit-form-row" @submit.prevent="saveCertificate">
+     <h3>{{editingCertId?'編輯證照':'新增證照'}}</h3>
+     <div class="edit-grid">
+      <label>名稱<input v-model.trim="certDraft.name" required></label><label>取得日期<input v-model="certDraft.date" type="date"></label>
+      <label>圖示<input v-model.trim="certDraft.icon" maxlength="8" placeholder="📜"></label><label>備註<input v-model.trim="certDraft.note"></label>
+     </div>
+     <div class="edit-actions"><button class="btn sm" :disabled="editBusy || !certDraft.name">{{editingCertId?'更新證照':'新增證照'}}</button><button v-if="editingCertId" class="btn sm gray" type="button" @click="resetCertificateDraft">取消</button></div>
+    </form>
+   </section>
+   <section class="card edit-card">
+    <div class="bar"><h2>🕘 歷程紀錄</h2><span class="mut">{{editTarget.history.length}} 筆</span></div>
+    <div class="edit-record" v-for="entry in editTarget.history" :key="entry.dbId">
+     <div><b>{{entry.type}}｜{{entry.text}}</b><small>{{entry.date}}</small></div>
+     <span class="record-actions"><button class="btn sm gray" @click="editHistory(entry)">編輯</button><button class="btn sm red" :disabled="editBusy" @click="deleteHistory(entry)">刪除</button></span>
+    </div>
+    <form class="edit-form-row" @submit.prevent="saveHistory">
+     <h3>{{editingHistoryId?'編輯歷程':'新增歷程'}}</h3>
+     <div class="edit-grid">
+      <label>日期<input v-model="historyDraft.date" type="date" required></label><label>類型<input v-model.trim="historyDraft.type" required placeholder="升遷／嘉獎／警告／其他"></label>
+      <label class="edit-span">內容<input v-model.trim="historyDraft.text" required></label>
+     </div>
+     <div class="edit-actions"><button class="btn sm" :disabled="editBusy || !historyDraft.date || !historyDraft.text">{{editingHistoryId?'更新歷程':'新增歷程'}}</button><button v-if="editingHistoryId" class="btn sm gray" type="button" @click="resetHistoryDraft">取消</button></div>
+    </form>
+   </section>
+   <section class="card edit-card">
+    <div class="bar"><h2>🎯 下一階升遷條件</h2><span class="mut" v-if="editPromoItems.length">{{editPromoItems[0].target_rank}}</span></div>
+    <label class="edit-promo" v-for="item in editPromoItems" :key="item.criterion_key">
+     <input type="checkbox" :checked="item.completed" :disabled="editBusy" @change="togglePromotion(item)">
+     <span>{{item.description}}</span>
+    </label>
+    <p v-if="!editPromoItems.length" class="mut">此職級尚未設定升遷條件。</p>
+   </section>
+  </template>
+ </div></main>
+ <main v-else-if="page==='staff' && user" key="noaccess"><div class="wrap"><div class="card login"><p>此員工職級沒有查看全體員工資料的權限。</p><a class="btn" href="#portal">回到員工手冊</a></div></div></main>
  <main v-else key="deny"><div class="wrap"><div class="card login"><p>請先登入。</p><a class="btn" href="#login">前往登入</a></div></div></main>
  </transition>
 
@@ -287,6 +349,9 @@
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/vue@3.4.21/dist/vue.global.prod.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="../js/supabase-config.js"></script>
+<script src="../js/staff-data.js"></script>
 <script src="js/data.js"></script>
 <script src="js/app.js"></script>
 </body>
