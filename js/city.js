@@ -1,6 +1,6 @@
 // ============================================================
 //  INIZIO 城市官網：單位、公告、招募、規章分類都在這裡改
-//  規章內容在 docs/ 資料夾（Markdown），說明見 docs/README.md
+//  規章內容在 docs/ 資料夾（HTML），說明見 docs/README.md
 // ============================================================
 const UNITS = [
   { icon: "🚑", name: "醫護局", en: "MEDICAL BUREAU", desc: "緊急救護、院內醫療與公共衛生。市民須知、收費標準與員工專區。", href: "ems/" },
@@ -8,7 +8,7 @@ const UNITS = [
   // 之後新增單位：複製一行，改名稱與 href；href 留空會顯示「敬請期待」
 ];
 
-// 規章分類（順序＝首頁卡片與側邊目錄的順序；name 要和 docs/*.md 開頭的 cat 一致）
+// 規章分類（順序＝首頁卡片與側邊目錄的順序；name 要和 docs/*.html 的分類一致）
 const CATS = [
   { name: "社群與一般規範", icon: "🏛️", desc: "Discord 社群、持槍許可、著裝、公共空間、中立保護區與醫護扮演" },
   { name: "犯罪與搶劫規範", icon: "🚨", desc: "搶劫分級與人數限制、共通鐵則、人質準則與警匪交戰" },
@@ -30,7 +30,7 @@ const JOINS = [
 ];
 
 // ---------------- 程式 ----------------
-const FILE_HINT = '規章是 .md 檔案，無法直接雙擊 index.html 開啟。請改用 GitHub Pages，或在專案資料夾執行「python3 -m http.server」後開啟 http://localhost:8000';
+const FILE_HINT = '規章資料無法直接雙擊 index.html 開啟。請改用 GitHub Pages，或在專案資料夾執行「python3 -m http.server」後開啟 http://localhost:8000';
 const app = Vue.createApp({
   data() {
     return { units: UNITS, news: NEWS, joins: JOINS, cats: CATS, scrolled: false, prog: 0,
@@ -77,7 +77,7 @@ const app = Vue.createApp({
         const get = async u => { const r = await fetch(u, { cache: 'no-cache' }); if (!r.ok) throw new Error(u + '（' + r.status + '）'); return r; };
         const list = await (await get('docs/index.json')).json();
         const texts = await Promise.all(list.map(f => get('docs/' + encodeURIComponent(f)).then(r => r.text())));
-        this.docs = texts.map((t, i) => parseMd(t, list[i]));
+        this.docs = texts.map((t, i) => parseDocHtml(t, list[i]));
         this.st = 'ok';
       } catch (e) {
         this.st = 'err';

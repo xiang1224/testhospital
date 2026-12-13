@@ -1,13 +1,52 @@
-// Markdown 解析（規章頁使用）：parseMd / parseBlocks / registerRich
-function parseMd(txt, fname) {
-  txt = txt.replace(/\r\n/g, '\n').replace(/^\uFEFF/, '');
-  const meta = {}; let body = txt;
-  const m = txt.match(/^---\n([\s\S]*?)\n---\n?/);
-  if (m) {
-    m[1].split('\n').forEach(l => { const i = l.indexOf(':'); if (i > 0) meta[l.slice(0, i).trim()] = l.slice(i + 1).trim(); });
-    body = txt.slice(m[0].length);
-  }
-  return { id: fname.replace(/\.md$/, ''), title: meta.title || fname, cat: meta.cat || '', upd: meta.updated || '', body };
+// HTML 解析（規章頁使用）：parseDocHtml / parseBlocks / registerRich
+function parseDocHtml(txt, fname) {
+  const doc = new DOMParser().parseFromString(txt, 'text/html');
+  const content = doc.querySelector('#doc-content');
+  if (!content) throw new Error(fname + '（缺少 #doc-content）');
+  const inline = node => {
+    if (node.nodeType === Node.TEXT_NODE) return node.nodeValue;
+    if (node.nodeType !== Node.ELEMENT_NODE) return '';
+    const tag = node.tagName.toLowerCase();
+    const children = [...node.childNodes].map(inline).join('');
+    if (tag === 'br') return '<br>';
+    if (tag === 'strong' || tag === 'b') return '**' + children + '**';
+    if (tag === 'code') return '`' + children + '`';
+    if (tag === 'a') return '[' + children + '](' + node.getAttribute('href') + ')';
+    if (tag === 'img') return '![' + (node.getAttribute('alt') || '') + '](' + node.getAttribute('src') + ')';
+    if (tag === 'script' || tag === 'style') return '';
+    return children;
+  };
+  const lines = [];
+  [...content.children].forEach(el => {
+    const tag = el.tagName.toLowerCase();
+    if (tag === 'h2' || tag === 'h3') lines.push((tag === 'h2' ? '## ' : '### ') + inline(el));
+    else if (tag === 'p') lines.push(inline(el));
+    else if (tag === 'ul' || tag === 'ol') {
+      const start = Number(el.getAttribute('start')) || 1;
+      [...el.children].filter(item => item.tagName.toLowerCase() === 'li').forEach((item, i) => {
+        const sub = tag === 'ul' && el.classList.contains('sub');
+        lines.push(tag === 'ol' ? (start + i) + '. ' + inline(item) : (sub ? '  ' : '') + '- ' + inline(item));
+      });
+    } else if (tag === 'table' || (tag === 'div' && el.classList.contains('tbl'))) {
+      const table = tag === 'table' ? el : el.querySelector('table');
+      const rows = [...table.querySelectorAll('tr')].map(row =>
+        [...row.children].map(cell => inline(cell))
+      );
+      rows.forEach((row, i) => {
+        lines.push('| ' + row.join(' | ') + ' |');
+        if (i === 0) lines.push('| ' + row.map(() => '---').join(' | ') + ' |');
+      });
+    } else if (tag === 'blockquote') lines.push('> ' + inline(el));
+    else if (tag === 'hr') lines.push('---');
+    else lines.push(inline(el));
+  });
+  return {
+    id: fname.replace(/\.html$/, ''),
+    title: doc.querySelector('meta[name="manual-title"]')?.content || fname.replace(/\.html$/, ''),
+    cat: doc.querySelector('meta[name="manual-category"]')?.content || '',
+    upd: doc.querySelector('meta[name="manual-updated"]')?.content || '',
+    body: lines.join('\n')
+  };
 }
 
 function parseBlocks(body) {

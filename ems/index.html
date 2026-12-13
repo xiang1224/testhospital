@@ -60,7 +60,7 @@
   <div class="card login rise" :class="{shake}">
    <img class="login-logo" src="img/logo-full.png" alt="INIZIO ROLEPLAY">
    <h2>員工登入</h2>
-   <label>員工編號</label><input v-model.trim="f.id" placeholder="例如 MB001" @keyup.enter="login">
+   <label>員工編號</label><input v-model.trim="f.id" inputmode="numeric" maxlength="3" pattern="[0-9]{3}" placeholder="例如 001" @keyup.enter="login">
    <label>密碼</label><input v-model="f.pw" type="password" @keyup.enter="login">
    <transition name="fade"><div class="err" :key="err">{{err}}</div></transition>
    <button class="btn" style="width:100%" :disabled="busy" @click="login">{{busy?'登入中…':'登入'}}</button>
@@ -271,7 +271,7 @@
   <section class="card edit-card">
    <h2>基本資料</h2>
    <div class="edit-grid">
-    <label>員工編號<input v-model.trim="editForm.employeeCode" :disabled="!!editForm.profileId" required placeholder="例如 MB009"></label>
+    <label>員工編號<input v-model.trim="editForm.employeeCode" :disabled="!!editForm.profileId" required inputmode="numeric" maxlength="3" pattern="[0-9]{3}" placeholder="例如 001"></label>
     <label>姓名<input v-model.trim="editForm.name" required></label>
     <label>職級<select v-model="editForm.rank" required><option v-for="r in employeeRanks" :key="r.rank_name" :value="r.rank_name">{{r.rank_name}}</option></select></label>
     <label>性別<select v-model="editForm.gender"><option value="">未設定</option><option value="男">男</option><option value="女">女</option></select></label>

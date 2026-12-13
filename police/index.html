@@ -19,7 +19,7 @@
     <a class="cta" v-if="joinUrl" :href="joinUrl" target="_blank" rel="noopener">🤝 加入我們</a>
    </template>
    <template v-if="user">
-    <a href="#portal" :class="{cur:page==='portal'}">👮 員工專區</a>
+    <a href="#portal" :class="{cur:page==='portal'}">👮 警務系統</a>
     <a href="#profile" :class="{cur:page==='profile'&&!viewUser}">👤 個人資料</a>
     <a v-if="isManager" href="#staff" :class="{cur:page==='staff'||(page==='profile'&&viewUser)}">👥 員工總覽</a>
     <span class="hide who">{{user.rank}}｜{{user.name}}</span>
@@ -70,7 +70,7 @@
   <div class="card pd-login" :class="{shake}">
    <img class="pd-login-logo" src="../img/logo-full.png" alt="INIZIO ROLEPLAY">
    <h2>警局員工登入</h2>
-   <label for="pd-id">員工編號</label><input id="pd-id" v-model.trim="f.id" placeholder="例如 PD001" autocomplete="username" @keyup.enter="login">
+   <label for="pd-id">員工編號</label><input id="pd-id" v-model.trim="f.id" inputmode="numeric" maxlength="3" pattern="[0-9]{3}" placeholder="例如 001" autocomplete="username" @keyup.enter="login">
    <label for="pd-pw">密碼</label><input id="pd-pw" v-model="f.pw" type="password" autocomplete="current-password" @keyup.enter="login">
    <div class="pd-error" role="alert">{{err}}</div>
    <button class="btn pd-submit" :disabled="busy" @click="login">{{busy?'登入中…':'登入'}}</button>
@@ -78,23 +78,217 @@
   </div>
  </div></main>
 
- <main v-else-if="page==='portal' && user" key="portal"><div class="wrap pd-portal">
-  <article class="card">
-   <div class="eyebrow">POLICE DEPARTMENT</div>
-   <h1>歡迎，{{user.name}}</h1>
-   <p>員工編號：{{user.id}}　｜　職級：{{user.rank}}</p>
-   <p class="mut">員工資料與權限由 Supabase 管理；目前登入職級{{canManageStaff?'可編輯警局員工資料':isManager?'可檢視全體員工資料':'僅可檢視自己的資料'}}。</p>
-   <div class="pd-actions"><a class="btn" href="#profile">查看個人資料</a><a v-if="isManager" class="btn" href="#staff">員工總覽</a></div>
-  </article>
- </div></main>
+ <main v-else-if="page==='portal' && user" key="portal">
+  <div class="wrap pd-system-layout">
+   <aside class="card pd-system-nav">
+    <div class="pd-system-brand"><small>POLICE DEPARTMENT</small><b>警務系統</b><span>{{user.rank}}｜{{user.name}}</span></div>
+    <button v-for="tab in systemTabs" :key="tab.id" type="button" :class="{on:systemTab===tab.id}" @click="switchSystemTab(tab.id)">{{tab.icon}} {{tab.label}}</button>
+    <a v-if="isManager" href="#staff" class="pd-system-link">👥 員警資料管理</a>
+    <a href="#profile" class="pd-system-link">👤 我的員警資料</a>
+   </aside>
+   <section class="pd-system-main">
+    <div class="pd-system-heading">
+     <div><small>REALTIME / 警務資料</small><h1>{{systemTitle}}</h1></div>
+     <button class="btn sm" :disabled="systemBusy" @click="refreshSystem">{{systemBusy?'同步中…':'同步最新資料'}}</button>
+    </div>
+    <div class="pd-alert error" v-if="systemErr" role="alert">{{systemErr}}</div>
+    <div class="pd-alert success" v-if="systemNotice" role="status">{{systemNotice}}</div>
+
+    <section v-if="systemTab==='overview'" class="card pd-system-panel">
+     <h2>警務統計</h2>
+     <div class="pd-system-stats">
+      <div><small>在職員警</small><b>{{activeStaffCount}}</b></div>
+      <div><small>現有部門</small><b>{{departments.length}}</b></div>
+      <div><small>裝備品項</small><b>{{equipment.length}}</b></div>
+      <div><small>員工手冊與文件</small><b>{{staffPages.length}}</b></div>
+     </div>
+     <h3>職位分布</h3>
+     <div class="pd-rank-bars">
+      <div v-for="rank in employeeRanks.slice().reverse()" :key="rank.rank_name">
+       <span>{{rank.rank_name}}</span><div><i :style="{width:(activeStaffCount?Math.max(rankCountsByName[rank.rank_name]/activeStaffCount*100,2):0)+'%'}"></i></div><b>{{rankCountsByName[rank.rank_name]||0}}</b>
+      </div>
+     </div>
+     <div class="pd-system-shortcuts">
+      <button v-for="tab in systemTabs.filter(item=>item.id!=='overview')" :key="tab.id" type="button" @click="switchSystemTab(tab.id)">{{tab.icon}} {{tab.label}} →</button>
+     </div>
+    </section>
+
+    <section v-else-if="systemTab==='roster'" class="card pd-system-panel">
+     <div class="bar"><div><h2>員警名冊</h2><p class="mut">{{isManager?'全體名冊；僅高層可編輯':'全體名冊可讀取；編輯權限僅限高層'}}</p></div><a v-if="isManager" href="#staff" class="btn sm">開啟名冊管理</a></div>
+     <div class="pd-roster-tabs"><button class="active">完整名冊</button><span>{{activeStaffCount}} 在職 / {{staffRecords.length}} 總人數</span></div>
+     <div class="pd-roster">
+      <div class="pd-roster-head"><span>警員姓名</span><span>警員編號</span><span>職位</span><span>手機</span><span>Discord</span><span>入職日</span><span>部門資格</span><span>槍枝資格</span><span>車輛資格</span><span>狀態</span><span v-if="canManageStaff">操作</span></div>
+      <div class="pd-roster-row" v-for="employee in staffRecords" :key="employee.profileId">
+       <div class="pd-roster-person"><img v-if="employee.photoDisplayUrl" :src="employee.photoDisplayUrl" alt=""><div v-else class="pd-roster-avatar">👮</div><div><b>{{employee.name}}</b><small>{{employee.gender||'未設定性別'}}</small></div></div>
+       <span class="pd-roster-code">{{employee.id}}</span>
+       <span class="pd-roster-rank">{{employee.rank}}</span>
+       <span class="pd-roster-contact">{{employee.phone||'—'}}</span>
+       <span class="pd-roster-contact">{{employee.discordId||'—'}}</span>
+       <span class="pd-roster-date">{{employee.hired||'—'}}</span>
+       <div class="pd-roster-tags"><span v-for="name in employee.departmentQualifications" :key="name">{{name}}</span><span v-if="!employee.departmentQualifications.length" class="mut">—</span></div>
+       <div class="pd-roster-tags"><span v-for="name in employee.weaponQualifications" :key="name">{{name}}</span><span v-if="!employee.weaponQualifications.length" class="mut">—</span></div>
+       <div class="pd-roster-tags"><span v-for="id in employee.vehicleQualifications" :key="id">{{(vehicles.find(vehicle=>vehicle.id===id)||{}).name||'已停用車輛'}}</span><span v-if="!employee.vehicleQualifications.length" class="mut">—</span></div>
+       <span :class="employee.active?'pd-status on':'pd-status off'">{{employee.active?'在職':'停用'}}</span>
+       <div v-if="canManageStaff" class="pd-roster-actions">
+        <button class="pd-roster-edit" type="button" @click="editStaff(employee.id)" title="編輯員工">✏️</button>
+        <button class="pd-roster-delete" type="button" :disabled="employee.profileId===user.profileId" @click.stop="deleteEmployee(employee)" title="刪除員工">🗑️</button>
+       </div>
+      </div>
+     </div>
+     <p v-if="!staffRecords.length" class="mut">目前沒有可顯示的員警資料。</p>
+    </section>
+
+    <section v-else-if="systemTab==='uniforms'" class="card pd-system-panel pd-uniform-panel">
+     <div class="bar pd-module-head">
+      <div><h2>制服資料與配置</h2><p class="mut">依序選取制服，檢視男女圖片與服裝部位編號</p></div>
+      <button v-if="canManageStaff" class="btn sm" type="button" @click="newSystemRecord">＋ 新增制服</button>
+     </div>
+     <div class="pd-uniform-layout">
+      <aside class="pd-uniform-list">
+       <button v-for="outfit in outfits" :key="outfit.id" type="button" :class="{active:selectedUniform && selectedUniform.id===outfit.id}" @click="selectUniform(outfit)">
+        <b>{{outfit.name}}</b><small>{{outfit.min_rank||'未指定職級'}}</small>
+       </button>
+       <p v-if="!outfits.length" class="mut">尚未建立制服資料。</p>
+      </aside>
+      <div class="pd-uniform-detail">
+       <form v-if="systemEditorType==='uniform'" class="pd-uniform-editor" @submit.prevent="saveSystemRecord">
+        <div class="bar"><h3>{{systemEditorTitle}}</h3><button type="button" class="btn sm gray" @click="closeSystemEditor">取消</button></div>
+        <div class="pd-uniform-fields">
+         <label>制服名稱<input v-model.trim="systemDraft.name" required></label>
+         <label>適用職級<select v-model="systemDraft.min_rank"><option value="">不限職級</option><option v-for="rank in employeeRanks" :key="rank.rank_name" :value="rank.rank_name">{{rank.rank_name}}</option></select></label>
+         <label>顯示順序<input v-model.number="systemDraft.display_order" type="number"></label>
+         <label class="pd-uniform-description">說明<textarea v-model.trim="systemDraft.description" rows="2"></textarea></label>
+        </div>
+        <div class="pd-uniform-images">
+         <label class="pd-uniform-image">
+          <span>男性制服圖片</span>
+          <input type="file" accept="image/png,image/jpeg,image/webp,image/gif" :disabled="systemBusy" @change="selectUniformImage($event,'male')">
+          <small>{{uniformImageFiles.male?uniformImageFiles.male.name:(systemDraft.details.male_image_url?'已有圖片，選擇新檔即可替換':'支援 PNG、JPG、WEBP、GIF，最大 10 MB')}}</small>
+          <img v-if="systemDraft.details.male_image_display_url" :src="systemDraft.details.male_image_display_url" alt="男性制服預覽">
+         </label>
+         <label class="pd-uniform-image">
+          <span>女性制服圖片</span>
+          <input type="file" accept="image/png,image/jpeg,image/webp,image/gif" :disabled="systemBusy" @change="selectUniformImage($event,'female')">
+          <small>{{uniformImageFiles.female?uniformImageFiles.female.name:(systemDraft.details.female_image_url?'已有圖片，選擇新檔即可替換':'支援 PNG、JPG、WEBP、GIF，最大 10 MB')}}</small>
+          <img v-if="systemDraft.details.female_image_display_url" :src="systemDraft.details.female_image_display_url" alt="女性制服預覽">
+         </label>
+        </div>
+        <div class="pd-uniform-table-wrap">
+         <table class="pd-uniform-table">
+          <thead><tr><th>服裝部位</th><th>男性編號／備註</th><th>女性編號／備註</th></tr></thead>
+          <tbody><tr v-for="part in uniformParts" :key="part.key">
+           <th>{{part.label}}</th>
+           <td><input v-model.trim="systemDraft.details.male[part.key]" :aria-label="'男性'+part.label+'編號或備註'"></td>
+           <td><input v-model.trim="systemDraft.details.female[part.key]" :aria-label="'女性'+part.label+'編號或備註'"></td>
+          </tr></tbody>
+         </table>
+        </div>
+        <div class="pd-actions"><button class="btn" :disabled="systemBusy">{{systemBusy?'儲存中…':'儲存制服配置'}}</button></div>
+       </form>
+       <div v-else-if="selectedUniform" class="pd-uniform-view">
+        <div class="bar">
+         <div><h2>{{selectedUniform.name}}</h2><p class="mut">{{selectedUniform.min_rank||'不限職級'}}<span v-if="selectedUniform.description">｜{{selectedUniform.description}}</span></p></div>
+         <span v-if="canManageStaff" class="pd-uniform-actions">
+          <button class="btn sm gray" type="button" @click="editSystemRecord({type:'uniform',record:selectedUniform})">編輯配置</button>
+          <button class="btn sm red" type="button" :disabled="systemBusy" @click="deleteSystemRecord({type:'uniform',title:selectedUniform.name,record:selectedUniform})">刪除</button>
+         </span>
+        </div>
+        <div class="pd-uniform-previews">
+         <figure><figcaption>男性</figcaption><img v-if="selectedUniform.details.male_image_display_url || (selectedUniform.gender!=='女' && selectedUniform.image_display_url)" :src="selectedUniform.details.male_image_display_url || selectedUniform.image_display_url" :alt="selectedUniform.name+' 男性制服'"><div v-else class="pd-uniform-no-image">尚未上傳圖片</div></figure>
+         <figure><figcaption>女性</figcaption><img v-if="selectedUniform.details.female_image_display_url || (selectedUniform.gender==='女' && selectedUniform.image_display_url)" :src="selectedUniform.details.female_image_display_url || selectedUniform.image_display_url" :alt="selectedUniform.name+' 女性制服'"><div v-else class="pd-uniform-no-image">尚未上傳圖片</div></figure>
+        </div>
+        <div class="pd-uniform-table-wrap">
+         <table class="pd-uniform-table">
+          <thead><tr><th>服裝部位</th><th>男性編號／備註</th><th>女性編號／備註</th></tr></thead>
+          <tbody><tr v-for="part in uniformDetailRows" :key="part.key">
+           <th>{{part.label}}</th><td>{{part.male||'—'}}</td><td>{{part.female||'—'}}</td>
+          </tr></tbody>
+         </table>
+        </div>
+       </div>
+       <p v-else class="mut pd-empty">請從左側選取制服，或新增制服配置。</p>
+      </div>
+     </div>
+    </section>
+
+    <section v-else-if="systemTab==='ranks'" class="card pd-system-panel">
+     <div class="bar"><div><h2>職級表</h2><p class="mut">管理階層可編輯職級說明；權限設定由資料庫保護。</p></div></div>
+     <form v-if="systemEditorType==='rank'" class="pd-system-editor" @submit.prevent="saveSystemRecord">
+      <div class="bar"><h3>{{systemEditorTitle}}</h3><button type="button" class="btn sm gray" @click="closeSystemEditor">取消</button></div>
+      <label><span>職級</span><input :value="systemDraft.rank_name" disabled></label>
+      <label class="pd-field-wide"><span>職級說明</span><textarea v-model.trim="systemDraft.description" rows="4"></textarea></label>
+      <div class="pd-actions"><button class="btn" :disabled="systemBusy">{{systemBusy?'儲存中…':'儲存說明'}}</button></div>
+     </form>
+     <div class="pd-system-record" v-for="rank in employeeRanks" :key="rank.rank_name">
+      <div><b>{{rank.rank_name}}</b><small>{{rank.description||'尚未設定職級說明'}}</small></div>
+      <button v-if="canManageStaff" class="btn sm gray" @click="editSystemRecord({type:'rank',record:rank})">編輯說明</button>
+     </div>
+    </section>
+
+    <section v-else class="card pd-system-panel">
+     <div v-if="isContentTab && selectedSystemPage" class="pd-content-reader">
+      <div class="bar"><button class="btn sm gray" @click="selectedSystemPage=null">← 返回目錄</button><button v-if="canManageStaff" class="btn sm" @click="editSystemRecord({type:'page',record:selectedSystemPage})">✏️ 編輯</button></div>
+      <small class="mut">{{contentTypeLabel(selectedSystemPage.content_type)}}<span v-if="selectedSystemPage.updated_on">｜更新：{{selectedSystemPage.updated_on}}</span></small>
+      <h2>{{selectedSystemPage.title}}</h2>
+      <template v-for="(block,i) in systemPageBlocks" :key="selectedSystemPage.id+'-'+i">
+       <h3 v-if="block.t==='h'"><police-rich :text="block.s"></police-rich></h3>
+       <h4 v-else-if="block.t==='h4'"><police-rich :text="block.s"></police-rich></h4>
+       <div v-else-if="block.t==='tbl'" class="tbl"><table><thead><tr><th v-for="(cell,ci) in block.rows[0]" :key="ci"><police-rich :text="cell"></police-rich></th></tr></thead><tbody><tr v-for="(row,ri) in block.rows.slice(1)" :key="ri"><td v-for="(cell,ci) in row" :key="ci"><police-rich :text="cell"></police-rich></td></tr></tbody></table></div>
+       <blockquote v-else-if="block.t==='q'" class="quote"><police-rich :text="block.s"></police-rich></blockquote>
+       <p v-else-if="block.t==='img'"><police-rich :text="block.s"></police-rich></p>
+       <hr v-else-if="block.t==='hr'">
+       <p v-else-if="block.t==='li'"><span class="pd-content-bullet">•</span><police-rich :text="block.s"></police-rich></p>
+       <p v-else-if="block.t==='li2'" class="sub"><span class="pd-content-bullet">◦</span><police-rich :text="block.s"></police-rich></p>
+       <p v-else-if="block.t==='ol'" class="ol"><b>{{block.n}}.</b><police-rich :text="block.s"></police-rich></p>
+       <p v-else><police-rich :text="block.s"></police-rich></p>
+      </template>
+     </div>
+     <template v-else>
+      <div class="bar pd-module-head">
+       <div><h2>{{systemTitle}}</h2><p class="mut">共 {{systemRows.length}} 筆資料</p></div>
+       <button v-if="canManageStaff && systemTab!=='roster'" class="btn sm" @click="newSystemRecord">＋ 新增資料</button>
+      </div>
+      <p class="mut pd-editor-hint" v-if="isContentTab">可使用 ## / ### 標題、- 條列、1. 編號、**粗體** 與 &gt; 提醒。已發布內容會提供員工閱讀。</p>
+      <form v-if="systemEditorType" class="pd-system-editor" @submit.prevent="saveSystemRecord">
+       <div class="bar"><h3>{{systemEditorTitle}}</h3><button type="button" class="btn sm gray" @click="closeSystemEditor">取消</button></div>
+       <label v-for="field in systemEditorFields" :key="field.key" :class="{'pd-field-wide':field.type==='textarea','pd-field-check':field.type==='checkbox'}">
+        <span>{{field.label}}</span>
+        <select v-if="field.type==='select'" v-model="systemDraft[field.key]" :required="field.required">
+         <option v-if="field.allowEmpty" value="">{{field.emptyLabel||'未設定'}}</option>
+         <option v-for="option in field.options" :key="option.value" :value="option.value">{{option.label}}</option>
+        </select>
+        <textarea v-else-if="field.type==='textarea'" v-model="systemDraft[field.key]" :required="field.required" :rows="field.rows||4"></textarea>
+        <input v-else-if="field.type==='file'" type="file" accept="image/png,image/jpeg,image/webp,image/gif" :disabled="systemBusy" @change="selectSystemImage">
+        <input v-else-if="field.type==='checkbox'" v-model="systemDraft[field.key]" type="checkbox">
+        <input v-else v-model="systemDraft[field.key]" :type="field.type||'text'" :required="field.required" :disabled="field.readonly">
+        <small v-if="field.type==='file'">支援 PNG、JPG、WEBP、GIF，最大 10 MB。{{systemImageFile?systemImageFile.name:(systemDraft.image_url?'已有圖片，選擇新檔即可替換':'')}}</small>
+        <img v-if="field.type==='file' && (systemDraft.image_display_url || systemDraft.image_url)" class="pd-equipment-preview" :src="systemDraft.image_display_url || systemDraft.image_url" alt="目前圖片預覽">
+       </label>
+       <div class="pd-actions"><button class="btn" :disabled="systemBusy">{{systemBusy?'儲存中…':'儲存資料'}}</button></div>
+      </form>
+      <div v-if="systemRows.length" class="pd-system-records">
+       <article class="pd-system-record" v-for="row in systemRows" :key="row.key">
+        <button v-if="isContentTab" class="pd-record-open" type="button" @click="openSystemPage(row.record)">{{row.title}}</button>
+        <div v-else class="pd-system-record-info"><img v-if="row.imageUrl" class="pd-equipment-thumb" :src="row.imageUrl" :alt="row.title"><span><b>{{row.title}}</b><small>{{row.summary}}</small></span></div>
+        <div class="pd-record-meta"><span>{{row.status}}</span><template v-if="canManageStaff"><button class="btn sm gray" @click="editSystemRecord(row)">編輯</button><button class="btn sm red" :disabled="systemBusy" @click="deleteSystemRecord(row)">刪除</button></template></div>
+       </article>
+      </div>
+      <p v-else class="mut pd-empty">尚無資料。<template v-if="canManageStaff"> 可使用「新增資料」建立第一筆內容。</template></p>
+     </template>
+    </section>
+   </section>
+  </div>
+ </main>
  <main v-else-if="page==='profile' && user" key="profile"><div class="wrap pd-page">
   <div class="back" v-if="viewUser"><button class="btn sm" @click="goStaff">← 返回員工總覽</button><span class="mut">高層檢視模式</span></div>
   <div class="bar"><h1>{{pu.name}}</h1><button v-if="canManageStaff" class="btn sm" @click="editStaff(pu.id)">✏️ 編輯員工資料</button></div>
   <section class="card pd-profile">
+   <img v-if="pu.photoDisplayUrl||pu.photo" class="pd-profile-photo" :src="pu.photoDisplayUrl||pu.photo" :alt="pu.name+'照片'">
    <div class="badge">{{pu.rank}}</div>
    <div class="pd-profile-grid">
     <div><small>員工編號</small><b>{{pu.id}}</b></div><div><small>性別</small><b>{{pu.gender||'—'}}</b></div>
-    <div><small>錄取日期</small><b>{{pu.hired||'—'}}</b></div><div><small>已任職</small><b>{{tenure}} 天</b></div>
+     <div><small>手機</small><b>{{pu.phone||'—'}}</b></div><div><small>Discord ID</small><b>{{pu.discordId||'—'}}</b></div>
+     <div><small>入職日</small><b>{{pu.hired||'—'}}</b></div><div><small>已任職</small><b>{{tenure}} 天</b></div>
    </div>
    <p v-if="pu.promotionNote" class="promo-note">{{pu.promotionNote}}</p>
   </section>
@@ -102,6 +296,11 @@
    <div class="bar"><h2>🎓 證照與資格</h2><span class="mut">{{pu.certs.length}} 項</span></div>
    <div class="pd-record" v-for="cert in pu.certs" :key="cert.dbId"><b>{{cert.icon||'📜'}} {{cert.name}}</b><small>{{cert.date||'未設定日期'}}<span v-if="cert.note">｜{{cert.note}}</span></small></div>
    <p v-if="!pu.certs.length" class="mut">目前沒有證照紀錄。</p>
+   <div class="pd-qualification-list">
+    <div><small>部門資格</small><span v-for="name in pu.departmentQualifications" :key="name" class="pd-qualification-chip">{{name}}</span><span v-if="!pu.departmentQualifications.length" class="mut">未設定</span></div>
+    <div><small>槍枝資格</small><span v-for="name in pu.weaponQualifications" :key="name" class="pd-qualification-chip">{{name}}</span><span v-if="!pu.weaponQualifications.length" class="mut">未設定</span></div>
+    <div><small>車輛資格</small><span v-for="id in pu.vehicleQualifications" :key="id" class="pd-qualification-chip">{{(vehicles.find(vehicle=>vehicle.id===id)||{}).name||'已停用車輛'}}</span><span v-if="!pu.vehicleQualifications.length" class="mut">未設定</span></div>
+   </div>
   </section>
   <section class="card pd-list">
    <div class="bar"><h2>🕘 歷程紀錄</h2><span class="mut">{{pu.history.length}} 筆</span></div>
@@ -120,24 +319,33 @@
   <div class="pd-staff-grid">
    <article class="card pd-staff-card" v-for="employee in staffList" :key="employee.profileId" @click="openStaff(employee.id)">
     <div class="bar"><div><h2>{{employee.name}}</h2><span class="badge">{{employee.rank}}</span></div><small>{{employee.id}}</small></div>
-    <p>錄取日期：{{employee.hired||'—'}}　｜　證照：{{employee.certs.length}} 項</p>
+    <p>入職日：{{employee.hired||'—'}}　｜　手機：{{employee.phone||'—'}}　｜　Discord：{{employee.discordId||'—'}}　｜　證照：{{employee.certs.length}} 項</p>
     <p v-if="!employee.active" class="pd-inactive">帳號已停用</p>
-    <button v-if="canManageStaff" class="btn sm" @click.stop="editStaff(employee.id)">✏️ 編輯資料</button>
+    <div v-if="canManageStaff" class="pd-staff-card-actions">
+     <button class="btn sm" @click.stop="editStaff(employee.id)">✏️ 編輯資料</button>
+     <button class="btn sm red" :disabled="employee.profileId===user.profileId" @click.stop="deleteEmployee(employee)">刪除員工</button>
+    </div>
    </article>
   </div>
   <p v-if="!staffList.length" class="mut">找不到符合的員工。</p>
  </div></main>
  <main v-else-if="page==='staff-edit' && canManageStaff" key="staff-edit"><div class="wrap pd-page pd-editor">
-  <div class="bar pd-staff-head"><div><h1>{{editForm.profileId?'編輯員工資料':'新增員工資料'}}</h1><p class="mut">資料儲存於 Supabase，權限由資料庫 RLS 驗證。</p></div><button class="btn sm gray" @click="cancelEdit">返回</button></div>
+  <div class="bar pd-staff-head"><div><h1>{{editForm.profileId?'編輯員工資料':'新增員工資料'}}</h1><p class="mut">資料儲存於 Supabase，權限由資料庫 RLS 驗證。</p></div><div class="pd-actions"><button v-if="editTarget&&editForm.profileId!==user.profileId" class="btn sm red" :disabled="editBusy" @click="deleteEmployee(editTarget)">刪除員工資料</button><button class="btn sm gray" @click="cancelEdit">返回</button></div></div>
   <div class="pd-alert error" v-if="editErr" role="alert">{{editErr}}</div><div class="pd-alert success" v-if="editNotice" role="status">{{editNotice}}</div>
   <section class="card pd-edit-card">
    <h2>基本資料</h2>
    <div class="pd-edit-grid">
-    <label>員工編號<input v-model.trim="editForm.employeeCode" :disabled="!!editForm.profileId" required placeholder="例如 PD001"></label>
+    <label>員工編號<input v-model.trim="editForm.employeeCode" :disabled="!!editForm.profileId" required inputmode="numeric" maxlength="3" pattern="[0-9]{3}" placeholder="例如 001"></label>
     <label>姓名<input v-model.trim="editForm.name" required></label>
     <label>職級<select v-model="editForm.rank" required><option v-for="rank in employeeRanks" :key="rank.rank_name" :value="rank.rank_name">{{rank.rank_name}}</option></select></label>
     <label>性別<select v-model="editForm.gender"><option value="">未設定</option><option value="男">男</option><option value="女">女</option></select></label>
-    <label>錄取日期<input v-model="editForm.hired" type="date"></label><label>照片網址<input v-model.trim="editForm.photo" type="url" placeholder="https://..."></label>
+    <label>入職日<input v-model="editForm.hired" type="date"></label><label>手機<input v-model.trim="editForm.phone" type="tel" placeholder="例如 0912-345-678"></label>
+    <label>Discord ID<input v-model.trim="editForm.discordId" placeholder="例如 officer_name"></label>
+    <label class="pd-staff-photo-field">員工照片
+     <input type="file" accept="image/png,image/jpeg,image/webp,image/gif" :disabled="editBusy" @change="selectStaffPhoto">
+     <small>支援 PNG、JPG、WEBP、GIF，最大 10 MB。{{staffPhotoFile?staffPhotoFile.name:(editForm.photo?'已有照片，選擇新檔即可替換':'')}}</small>
+     <img v-if="editForm.photoDisplayUrl" :src="editForm.photoDisplayUrl" alt="員工照片預覽">
+    </label>
    </div>
    <label class="pd-edit-wide">升遷備註<textarea v-model="editForm.promotionNote" rows="3"></textarea></label>
    <label class="pd-active"><input v-model="editForm.active" type="checkbox" :disabled="editForm.profileId===user.profileId"> 帳號啟用</label>
@@ -145,6 +353,15 @@
    <p class="hint" v-if="!editForm.profileId&&editForm.employeeCode">建立後請在 Supabase Auth 建立登入帳號：<code>{{loginEmail(editForm.employeeCode)}}</code>，再將 Auth user ID 綁定員工資料。</p>
   </section>
   <template v-if="editTarget">
+   <section class="card pd-edit-card">
+    <h2>部門、槍枝與車輛資格</h2>
+    <div class="pd-qualification-editor">
+     <fieldset><legend>部門資格</legend><label v-for="option in departmentQualificationOptions" :key="option.value"><input type="checkbox" :value="option.value" v-model="editForm.departmentQualifications"> {{option.label}}</label></fieldset>
+     <fieldset><legend>槍枝資格</legend><label v-for="option in weaponQualificationOptions" :key="option.value"><input type="checkbox" :value="option.value" v-model="editForm.weaponQualifications"> {{option.label}}</label><p v-if="!weaponQualificationOptions.length" class="mut">請先在警用裝備清單建立槍枝資料。</p></fieldset>
+     <fieldset><legend>車輛資格</legend><label v-for="option in vehicleQualificationOptions" :key="option.value"><input type="checkbox" :value="option.value" v-model="editForm.vehicleQualifications"> {{option.label}}</label><p v-if="!vehicleQualificationOptions.length" class="mut">請先在警用車輛建立車輛資料。</p></fieldset>
+    </div>
+    <div class="pd-actions"><button class="btn" :disabled="editBusy" @click="saveEmployee">儲存資格勾選</button></div>
+   </section>
    <section class="card pd-edit-card">
     <div class="bar"><h2>🎓 證照與資格</h2><span class="mut">{{editTarget.certs.length}} 項</span></div>
     <div class="pd-record" v-for="cert in editTarget.certs" :key="cert.dbId"><div><b>{{cert.icon||'📜'}} {{cert.name}}</b><small>{{cert.date||'未設定日期'}}<span v-if="cert.note">｜{{cert.note}}</span></small></div><span class="pd-record-actions"><button class="btn sm gray" @click="editCertificate(cert)">編輯</button><button class="btn sm red" :disabled="editBusy" @click="deleteCertificate(cert)">刪除</button></span></div>
